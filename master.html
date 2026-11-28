@@ -74,7 +74,7 @@ footer .mark{display:block;margin-top:10px}
 .veil{position:fixed;inset:0;z-index:10;background:rgba(10,14,20,.9);backdrop-filter:blur(10px);display:none;overflow-y:auto}
 .veil.on{display:block}
 .scroll-in{max-width:34em;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 22px 64px}
-.scroll-in img{display:block;width:120px;height:90px;object-fit:cover;border-radius:8px;margin:0 auto 18px;box-shadow:0 0 40px var(--glow);background:#fff}
+.scroll-in>img{display:block;width:120px;height:90px;object-fit:cover;border-radius:8px;margin:0 auto 18px;box-shadow:0 0 40px var(--glow);background:#fff}
 .scroll-in .kicker{text-align:center;color:var(--mute);font:italic 16px "Cormorant Garamond",serif;letter-spacing:.2em;margin:0}
 .scroll-in h2{text-align:center;font-size:clamp(28px,7vw,40px)}
 .story p{margin:0 0 1.2em;font-family:"Shippori Mincho",serif;font-size:18px;line-height:2.1}
@@ -103,6 +103,10 @@ input[type=password],input[type=url]{width:100%;font:16px "Zen Kaku Gothic New",
 .qr svg{display:block;width:100%;height:auto}
 .steps{margin:0;padding-left:1.3em}.steps li{margin:.3em 0}
 .empty{color:var(--mute);font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.gal div{position:relative}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--bg)}
+.gal button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(10,14,20,.8);color:var(--ink);font-size:18px;cursor:pointer}
+.gal button.l{right:auto;left:4px;font-size:14px}
 </style>
 </head>
 <body>
@@ -148,6 +152,9 @@ input[type=password],input[type=url]{width:100%;font:16px "Zen Kaku Gothic New",
       <label class="f" for="fImg">MDFのデザイン（刻印データ）か、焼き上がった板の写真</label>
       <input id="fImg" type="file" accept="image/*">
       <div class="q" id="fQ"></div>
+      <label class="f" for="fGal">物語の画面に出す写真（ギャラリー・何枚でも）</label>
+      <input id="fGal" type="file" accept="image/*" multiple>
+      <div class="gal" id="galBox"></div>
       <div class="pair">
         <div><h4>日本語</h4>
           <label class="f" for="fTj">題</label><input id="fTj" type="text" placeholder="例：窯垣の小径">
@@ -335,7 +342,7 @@ function sampleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.
 
 drawWaves($('waves'));
 const CFG='ssh.master.cfg',DRAFT='ssh.master.draft.';
-let cfg={owner:'',repo:'',token:'',site:''},cv=null,feats=new Map(),editing=null,pendingImg=null,remoteSets=[];
+let cfg={owner:'',repo:'',token:'',site:''},cv=null,feats=new Map(),editing=null,pendingImg=null,pendingGal=[],remoteSets=[];
 let cur={id:'',nameJa:'',nameEn:'',boards:[]};
 const msg=(id,t,cls)=>{const e=$(id);e.textContent=t;e.className='msg '+(cls||'');};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(CFG)||'{}'));}catch(e){}
@@ -343,6 +350,7 @@ if(!cfg.owner&&location.hostname.endsWith('.github.io')){cfg.owner=location.host
 for(const k of ['owner','repo','token','site'])$('g'+k[0].toUpperCase()+k.slice(1)).value=cfg[k]||'';
 const siteURL=()=>{let s=(cfg.site||'').trim();if(!s&&cfg.owner)s=cfg.repo===cfg.owner+'.github.io'?`https://${cfg.owner}.github.io/`:`https://${cfg.owner}.github.io/${cfg.repo}/`;return s&&!s.endsWith('/')?s+'/':s;};
 const rawBase=()=>`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/main/`;
+const gSrc=g=>g.img||g.preview||(rawBase()+'sets/'+cur.id+'/'+g.file);
 const imgSrc=b=>b.img||b.preview||(rawBase()+'sets/'+cur.id+'/'+b.file);
 
 // ---- base64 ----
@@ -408,10 +416,10 @@ function render(){
     const c=document.createElement('div');c.className='card';
     const im=document.createElement('img');im.src=imgSrc(bd);im.alt='';im.crossOrigin='anonymous';
     const d=document.createElement('div');const h=document.createElement('h3');h.textContent=(bd.titleJa||bd.titleEn||'無題');
-    if(bd.img){const s=document.createElement('span');s.className='dirty';s.textContent='未公開';h.append(s);}
+    if(bd.img||(bd.gallery||[]).some(g=>g.img)){const s=document.createElement('span');s.className='dirty';s.textContent='未公開';h.append(s);}
     const p=document.createElement('p');p.textContent=[bd.titleEn&&bd.titleJa?bd.titleEn:'',bd.storyJa||bd.storyEn||''].filter(Boolean).join(' — ');
     const f=feats.get(bd);const q=document.createElement('div');q.className='hint';q.style.margin='0 0 6px';
-    q.textContent=f?`特徴点 ${f.n}`+(f.n<400?'・少なめ（読みにくいかも）':'・十分'):'特徴点を数えています…';
+    q.textContent=(f?`特徴点 ${f.n}`+(f.n<400?'・少なめ（読みにくいかも）':'・十分'):'特徴点を数えています…')+((bd.gallery||[]).length?` ・写真 ${bd.gallery.length}枚`:'');
     const r=document.createElement('div');r.className='row';
     const mk=(t,fn)=>{const b=document.createElement('button');b.className='btn small ghost';b.textContent=t;b.onclick=fn;return b;};
     const del=mk('削除',()=>{if(del.dataset.armed){cur.boards.splice(i,1);saveDraft();render();}else{del.dataset.armed=1;del.textContent='本当に削除';setTimeout(()=>{if(del.isConnected){delete del.dataset.armed;del.textContent='削除';}},3000);}});
@@ -420,17 +428,23 @@ function render(){
 }
 async function prep(){if(!cv)return;for(const bd of cur.boards){if(feats.has(bd))continue;try{const im=await imgFromURL(imgSrc(bd));feats.set(bd,featsOf(cv,toCanvas(im,800),640));}catch(e){}}render();}
 const bid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function openEdit(bd){editing=bd||null;pendingImg=null;$('fImg').value='';$('fQ').textContent=bd?'画像を変えない場合は空のままで':'';
+function openEdit(bd){editing=bd||null;pendingImg=null;pendingGal=bd&&bd.gallery?bd.gallery.slice():[];$('fGal').value='';renderGal();$('fImg').value='';$('fQ').textContent=bd?'画像を変えない場合は空のままで':'';
   $('fTj').value=bd?bd.titleJa||'':'';$('fSj').value=bd?bd.storyJa||'':'';$('fTe').value=bd?bd.titleEn||'':'';$('fSe').value=bd?bd.storyEn||'':'';
   $('addSum').textContent=bd?`「${bd.titleJa||bd.titleEn||'無題'}」を編集`:'新しい板を登録する';$('addBox').open=true;$('addBox').scrollIntoView({behavior:'smooth',block:'start'});}
 $('fImg').onchange=async e=>{const file=e.target.files[0];if(!file)return;
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);const c=toCanvas(im,800);pendingImg=c.toDataURL('image/jpeg',.85);
     if(cv){const f=featsOf(cv,c,640);$('fQ').textContent=`特徴点 ${f.n}`+(f.n<400?'・少なめです。もっと細かい絵にすると読みやすくなります':'・十分です');f.des.delete();}else $('fQ').textContent='画像を読み込みました';}
   catch(err){$('fQ').textContent='画像を開けませんでした';}};
-$('fCancel').onclick=()=>{$('addBox').open=false;editing=null;$('addSum').textContent='新しい板を登録する';};
+function renderGal(){const box=$('galBox');box.textContent='';pendingGal.forEach((g,i)=>{const d=document.createElement('div');const im=document.createElement('img');im.src=gSrc(g);im.alt='';im.crossOrigin='anonymous';
+  const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','この写真を外す');x.onclick=()=>{pendingGal.splice(i,1);renderGal();};d.append(im,x);
+  if(i>0){const l=document.createElement('button');l.type='button';l.className='l';l.textContent='←';l.setAttribute('aria-label','前へ');l.onclick=()=>{pendingGal.splice(i-1,0,pendingGal.splice(i,1)[0]);renderGal();};d.append(l);}
+  box.append(d);});}
+$('fGal').onchange=async e=>{for(const file of [...e.target.files]){try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);pendingGal.push({img:toCanvas(im,1400).toDataURL('image/jpeg',.8)});}catch(err){}}e.target.value='';renderGal();};
+$('fCancel').onclick=()=>{$('addBox').open=false;editing=null;pendingGal=[];renderGal();$('addSum').textContent='新しい板を登録する';};
 $('fSave').onclick=()=>{
   const v={titleJa:$('fTj').value.trim(),storyJa:$('fSj').value.trim(),titleEn:$('fTe').value.trim(),storyEn:$('fSe').value.trim()};
   if(!v.storyJa&&!v.storyEn){$('fQ').textContent='物語を日本語か英語で入れてください';return;}
+  v.gallery=pendingGal.slice();
   if(editing){Object.assign(editing,v);if(pendingImg){editing.img=pendingImg;const f=feats.get(editing);if(f){f.des.delete();feats.delete(editing);}}}
   else{if(!pendingImg){$('fQ').textContent='画像を選んでください';return;}cur.boards.push({id:bid(),...v,img:pendingImg});}
   saveDraft();$('fCancel').click();render();prep();msg('pubMsg','未公開の変更があります。「公開してURLを発行」で反映されます');};
@@ -446,14 +460,19 @@ $('publish').onclick=async()=>{
   if(!cur.boards.length){msg('pubMsg','板を1枚以上登録してください','ng');return;}
   const btn=$('publish');btn.disabled=true;
   try{
-    const todo=cur.boards.filter(b=>b.img);let n=0;
-    for(const b of todo){msg('pubMsg',`画像を送っています… ${++n} / ${todo.length}`);
+    const gTodo=[];for(const b of cur.boards)for(const g of (b.gallery||[]))if(g.img)gTodo.push([b,g]);
+    const todo=cur.boards.filter(b=>b.img);let n=0;const total=todo.length+gTodo.length;
+    for(const [b,g] of gTodo){msg('pubMsg',`画像を送っています… ${++n} / ${total}`);
+      const v=Date.now();const file=b.id+'-g'+v.toString(36)+Math.random().toString(36).slice(2,5)+'.jpg';
+      await putFile('sets/'+cur.id+'/'+file,g.img.split(',')[1],'photo: '+(b.titleJa||b.titleEn||b.id));
+      g.file=file;g.v=v;g.preview=g.img;delete g.img;saveDraft();}
+    for(const b of todo){msg('pubMsg',`画像を送っています… ${++n} / ${total}`);
       const v=Date.now();const file=b.id+'-'+v.toString(36)+'.jpg';
       await putFile('sets/'+cur.id+'/'+file,b.img.split(',')[1],'image: '+(b.titleJa||b.titleEn||b.id));
       const f=feats.get(b);b.file=file;b.v=v;b.preview=b.img;delete b.img;if(f){feats.delete(b);feats.set(b,f);}saveDraft();}
     msg('pubMsg','展示データを送っています…');
     const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),
-      boards:cur.boards.map(b=>({id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',file:b.file,v:b.v}))};
+      boards:cur.boards.map(b=>({id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',file:b.file,v:b.v,gallery:(b.gallery||[]).map(g=>({file:g.file,v:g.v}))}))};
     const old=await api('/contents/sets/'+cur.id+'/set.json');
     await putFile('sets/'+cur.id+'/set.json',b64utf8(JSON.stringify(data,null,1)),'set: '+cur.id,old&&old.sha);
     if(!remoteSets.includes(cur.id))remoteSets.push(cur.id);
@@ -465,7 +484,7 @@ $('publish').onclick=async()=>{
 // ---- URL + QR ----
 let qrObj=null;
 function showIssue(){
-  const url=siteURL()+'?set='+encodeURIComponent(cur.id);$('custUrl').textContent=url;$('openUrl').href=url;$('issue').hidden=false;
+  const url=siteURL()+'?set='+encodeURIComponent(cur.id)+'&openExternalBrowser=1';$('custUrl').textContent=url;$('openUrl').href=url;$('issue').hidden=false;
   if(typeof qrcode!=='function'){$('qr').textContent='QRを読み込み中…';return;}
   qrObj=qrcode(0,'M');qrObj.addData(url);qrObj.make();$('qr').innerHTML=qrSVG(8);}
 function qrSVG(cell){const n=qrObj.getModuleCount(),m=4,size=(n+m*2)*cell;let d='';
