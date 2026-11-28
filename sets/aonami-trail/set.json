@@ -2,7 +2,7 @@
  "id": "aonami-trail",
  "nameJa": "青波実験",
  "nameEn": "Experiment",
- "updated": "2026-11-28T11:58:02.367Z",
+ "updated": "2026-11-28T12:08:21.864Z",
  "boards": [
   {
    "id": "bmx0cqftyjrg",
@@ -11,7 +11,13 @@
    "storyJa": "あの日、玄関が生まれ変わった。",
    "storyEn": "New entrance was formed by 4 boys and 1 girl.",
    "file": "bmx0cqftyjrg-mx0crtqj.jpg",
-   "v": 1795866880843
+   "v": 1795866880843,
+   "gallery": [
+    {
+     "file": "bmx0cqftyjrg-gmx0d9dgox12.jpg",
+     "v": 1795867699560
+    }
+   ]
   }
  ]
 }
