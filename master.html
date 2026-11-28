@@ -460,21 +460,31 @@ $('publish').onclick=async()=>{
   if(!cur.boards.length){msg('pubMsg','板を1枚以上登録してください','ng');return;}
   const btn=$('publish');btn.disabled=true;
   try{
-    const gTodo=[];for(const b of cur.boards)for(const g of (b.gallery||[]))if(g.img)gTodo.push([b,g]);
-    const todo=cur.boards.filter(b=>b.img);let n=0;const total=todo.length+gTodo.length;
-    for(const [b,g] of gTodo){msg('pubMsg',`画像を送っています… ${++n} / ${total}`);
-      const v=Date.now();const file=b.id+'-g'+v.toString(36)+Math.random().toString(36).slice(2,5)+'.jpg';
-      await putFile('sets/'+cur.id+'/'+file,g.img.split(',')[1],'photo: '+(b.titleJa||b.titleEn||b.id));
-      g.file=file;g.v=v;g.preview=g.img;delete g.img;saveDraft();}
-    for(const b of todo){msg('pubMsg',`画像を送っています… ${++n} / ${total}`);
-      const v=Date.now();const file=b.id+'-'+v.toString(36)+'.jpg';
-      await putFile('sets/'+cur.id+'/'+file,b.img.split(',')[1],'image: '+(b.titleJa||b.titleEn||b.id));
-      const f=feats.get(b);b.file=file;b.v=v;b.preview=b.img;delete b.img;if(f){feats.delete(b);feats.set(b,f);}saveDraft();}
-    msg('pubMsg','展示データを送っています…');
-    const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),
-      boards:cur.boards.map(b=>({id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',file:b.file,v:b.v,gallery:(b.gallery||[]).map(g=>({file:g.file,v:g.v}))}))};
-    const old=await api('/contents/sets/'+cur.id+'/set.json');
-    await putFile('sets/'+cur.id+'/set.json',b64utf8(JSON.stringify(data,null,1)),'set: '+cur.id,old&&old.sha);
+    // collect every new image, give it a fresh name (old files are never overwritten, so caches never serve stale pictures)
+    const files=[],apply=[];let k=0;const stamp=Date.now();
+    for(const b of cur.boards){
+      for(const g of (b.gallery||[]))if(g.img){const v=stamp+(k++);const file=b.id+'-g'+v.toString(36)+'.jpg';files.push({path:'sets/'+cur.id+'/'+file,b64:g.img.split(',')[1]});apply.push(()=>{g.file=file;g.v=v;g.preview=g.img;delete g.img;});}
+      if(b.img){const v=stamp+(k++);const file=b.id+'-'+v.toString(36)+'.jpg';files.push({path:'sets/'+cur.id+'/'+file,b64:b.img.split(',')[1]});apply.push(()=>{const f=feats.get(b);b.file=file;b.v=v;b.preview=b.img;delete b.img;if(f){feats.delete(b);feats.set(b,f);}});}}
+    // set.json as it will be after this publish
+    const fileOf=(o,pi)=>o.img?files[pi].path.split('/').pop():o.file;
+    let pi=0;const boardsOut=cur.boards.map(b=>{const gal=(b.gallery||[]).map(g=>{if(g.img){const f=files[pi].path.split('/').pop();const v=stamp+pi;pi++;return{file:f,v};}return{file:g.file,v:g.v};});
+      let file=b.file,v=b.v;if(b.img){file=files[pi].path.split('/').pop();v=stamp+pi;pi++;}
+      return{id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',file,v,gallery:gal};});
+    const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),boards:boardsOut};
+    files.push({path:'sets/'+cur.id+'/set.json',b64:b64utf8(JSON.stringify(data,null,1))});
+    // one commit for everything (GitHub Pages rebuilds once)
+    const ref=await api('/git/ref/heads/main');
+    if(ref){
+      const head=ref.object.sha,base=await api('/git/commits/'+head),tree=[];let n=0;
+      for(const f of files){msg('pubMsg',`送っています… ${++n} / ${files.length}`);const bl=await api('/git/blobs',{method:'POST',body:JSON.stringify({content:f.b64,encoding:'base64'})});tree.push({path:f.path,mode:'100644',type:'blob',sha:bl.sha});}
+      msg('pubMsg','まとめて保存しています…');
+      const t=await api('/git/trees',{method:'POST',body:JSON.stringify({base_tree:base.tree.sha,tree})});
+      const c=await api('/git/commits',{method:'POST',body:JSON.stringify({message:'publish: '+cur.id,tree:t.sha,parents:[head]})});
+      await api('/git/refs/heads/main',{method:'PATCH',body:JSON.stringify({sha:c.sha})});
+    }else{
+      let n=0;for(const f of files){msg('pubMsg',`送っています… ${++n} / ${files.length}`);const old=f.path.endsWith('set.json')?await api('/contents/'+f.path):null;await putFile(f.path,f.b64,'publish: '+cur.id,old&&old.sha);}
+    }
+    apply.forEach(fn=>fn());
     if(!remoteSets.includes(cur.id))remoteSets.push(cur.id);
     try{localStorage.removeItem(DRAFT+cur.id);}catch(e){}fillSetSel();$('sId').disabled=true;render();
     msg('pubMsg','公開しました。お客さん用サイトですぐに読めます','ok');showIssue();

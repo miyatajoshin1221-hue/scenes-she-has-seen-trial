@@ -321,7 +321,7 @@ en:{lead:'Hold the picture engraved on a board inside the circle. The scene she 
   miss:['No story was found','Come closer until the board fills the circle, and shoot it straight on.'],notyet:['Still preparing','Please try again in a moment'],badphoto:['Could not open the photo','Please try another one.'],
   failed:['Could not load the reader','Check your connection and reopen the page.'],again:['Look for another board'],
   noset:['This exhibition was not found','Please open it again from the QR code at the venue.'],setload:['Loading the exhibition…']}}};
-let lang='ja',set=null,base='',boards=[],feats=new Map(),cv=null,stream=null,timer=null,hits=0,lastBest=null,lastStatus=['setload'],shown=null,seen=new Set();
+let rawBase='',lang='ja',set=null,base='',boards=[],feats=new Map(),cv=null,stream=null,timer=null,hits=0,lastBest=null,lastStatus=['setload'],shown=null,seen=new Set();
 const L=()=>T[lang];
 function status(key,extra){lastStatus=[key,extra];const el=$('status'),m=L().s[key];el.textContent=m[0];
   const sub=extra!=null?extra:m[1];if(sub){const sm=document.createElement('small');sm.textContent=sub;el.append(sm);}}
@@ -349,18 +349,20 @@ $('lJa').onclick=()=>{lang='ja';applyLang();};$('lEn').onclick=()=>{lang='en';ap
 
 const imgURL=b=>base+'sets/'+setId+'/'+b.file+(b.v?'?v='+b.v:'');
 let lbList=[];
+// an image may not be on GitHub Pages yet right after publishing: fall back to raw.githubusercontent.com once
+function setSrc(im,u){im.onerror=()=>{if(rawBase&&!im.dataset.fb&&!u.startsWith('http')){im.dataset.fb=1;im.src=rawBase+u;}else im.classList.add('ld');};im.src=u;}
 function renderGallery(bd){
   const g=(bd.gallery||[]).filter(x=>x&&x.file);$('sGal').hidden=!g.length;lbList=g.map(imgURL);
   const st=$('sStrip'),dots=$('sDots');st.textContent='';dots.textContent='';
   g.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(lang==='en'?'Open photo ':'写真をひらく ')+(i+1));
-    const im=document.createElement('img');im.alt='';im.loading='lazy';im.onload=()=>im.classList.add('ld');im.src=lbList[i];b.append(im);b.onclick=()=>openLb(i);st.append(b);
+    const im=document.createElement('img');im.alt='';im.onload=()=>im.classList.add('ld');setSrc(im,lbList[i]);b.append(im);b.onclick=()=>openLb(i);st.append(b);
     if(g.length>1){const d=document.createElement('i');if(!i)d.className='on';dots.append(d);}});
   st.scrollLeft=0;
 }
 $('sStrip').addEventListener('scroll',()=>{const st=$('sStrip'),k=st.children.length;if(k<2)return;const w=st.children[0].getBoundingClientRect().width+10;const i=Math.min(k-1,Math.round(st.scrollLeft/w));[...$('sDots').children].forEach((d,j)=>d.classList.toggle('on',j===i));},{passive:true});
 function lbIndex(){const st=$('lbStrip');return Math.round(st.scrollLeft/Math.max(1,st.clientWidth));}
 function lbCount(){$('lbCnt').textContent=(lbIndex()+1)+' / '+lbList.length;}
-function openLb(i){const st=$('lbStrip');st.textContent='';for(const u of lbList){const d=document.createElement('div');const im=document.createElement('img');im.alt='';im.src=u;d.append(im);st.append(d);}
+function openLb(i){const st=$('lbStrip');st.textContent='';for(const u of lbList){const d=document.createElement('div');const im=document.createElement('img');im.alt='';setSrc(im,u);d.append(im);st.append(d);}
   $('lb').classList.add('on');$('lbP').parentElement.hidden=lbList.length<2;requestAnimationFrame(()=>{st.scrollLeft=i*st.clientWidth;lbCount();});$('lbX').focus({preventScroll:true});}
 const lbGo=d=>{const st=$('lbStrip');st.scrollTo({left:Math.max(0,Math.min(lbList.length-1,lbIndex()+d))*st.clientWidth,behavior:'smooth'});};
 $('lbStrip').addEventListener('scroll',lbCount,{passive:true});
@@ -372,13 +374,13 @@ function renderFound(){
   const n=boards.filter(b=>seen.has(b.id)).length,[a,rest]=L().count(n,boards.length);
   const c=$('count');c.textContent='';const bb=document.createElement('b');bb.textContent=a;c.append(bb,rest);
   for(const b of boards){const t=document.createElement('button');t.className='tile';
-    if(seen.has(b.id)){const im=document.createElement('img');im.src=imgURL(b);im.alt='';const s=document.createElement('span');s.textContent=titleOf(b);t.append(im,s);t.onclick=()=>reveal(b);}
+    if(seen.has(b.id)){const im=document.createElement('img');setSrc(im,imgURL(b));im.alt='';const s=document.createElement('span');s.textContent=titleOf(b);t.append(im,s);t.onclick=()=>reveal(b);}
     else{t.classList.add('locked');t.disabled=true;const ph=document.createElement('div');ph.className='ph';ph.textContent='?';const s=document.createElement('span');s.textContent='· · ·';t.append(ph,s);}
     g.append(t);}
 }
 
 function reveal(bd){
-  stopCam();shown=bd;remember(bd.id);$('sImg').src=imgURL(bd);$('sTitle').textContent=titleOf(bd);renderGallery(bd);
+  stopCam();shown=bd;remember(bd.id);setSrc($('sImg'),imgURL(bd));$('sTitle').textContent=titleOf(bd);renderGallery(bd);
   const body=$('sBody');body.textContent='';let k=0;
   for(const para of storyOf(bd).split(/\n\s*\n/)){const p=document.createElement('p');
     const parts=lang==='en'?para.replace(/\n/g,' ').split(/(\s+)/):[...para.replace(/\n/g,'')];
@@ -427,10 +429,12 @@ async function loadSet(){
   if(!setId)return null;const cands=[''];
   const h=location.hostname;if(h.endsWith('.github.io')){const owner=h.split('.')[0],seg=location.pathname.split('/').filter(Boolean);
     const repo=(seg.length&&!seg[0].includes('.'))?seg[0]:h;cands.push(`https://raw.githubusercontent.com/${owner}/${repo}/main/`);}
-  for(const b of cands){try{const r=await fetch(b+'sets/'+setId+'/set.json',{cache:'no-cache'});if(r.ok){base=b;return await r.json();}}catch(e){}}
-  return null;
+  rawBase=cands[1]||'';
+  const got=await Promise.all(cands.map(async b=>{try{const r=await fetch(b+'sets/'+setId+'/set.json'+(b?'?t='+Date.now():''),{cache:'no-cache'});if(r.ok)return{b,j:await r.json()};}catch(e){}return null;}));
+  const ok=got.filter(Boolean).sort((x,y)=>String(y.j.updated||'').localeCompare(String(x.j.updated||'')));
+  if(!ok.length)return null;base=ok[0].b;return ok[0].j;
 }
-async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;try{const im=await imgFromURL(imgURL(bd));feats.set(bd.id,featsOf(cv,toCanvas(im,800),640));}catch(e){}}}
+async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;try{const u=imgURL(bd);const im=await imgFromURL(u).catch(()=>rawBase&&!u.startsWith('http')?imgFromURL(rawBase+u):Promise.reject());feats.set(bd.id,featsOf(cv,toCanvas(im,800),640));}catch(e){}}}
 let ready=0;const maybeReady=async()=>{if(++ready<2)return;await prep();$('camBtn').disabled=false;status('ready');};
 
 try{lang=localStorage.getItem('ssh.lang')||((navigator.language||'ja').startsWith('ja')?'ja':'en');}catch(e){lang='ja';}
