@@ -2,7 +2,7 @@
  "id": "set-20261129",
  "nameJa": "青波トライアル",
  "nameEn": "Aonami trial",
- "updated": "2026-11-29T03:05:02.716Z",
+ "updated": "2026-11-29T03:06:01.732Z",
  "boards": [
   {
    "id": "bmx18jzv1qgw",
@@ -46,6 +46,26 @@
     {
      "file": "bmx18jzv1qgw-rmx191i4x.jpg",
      "v": 1795921080081
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx19bts4.jpg",
+     "v": 1795921561732
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx19bts5.jpg",
+     "v": 1795921561733
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx19bts6.jpg",
+     "v": 1795921561734
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx19bts7.jpg",
+     "v": 1795921561735
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx19bts8.jpg",
+     "v": 1795921561736
     }
    ]
   }
