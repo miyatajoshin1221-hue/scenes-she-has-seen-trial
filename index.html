@@ -96,6 +96,17 @@ html[lang=en] .story p{font-family:"Cormorant Garamond",serif;font-size:21px;lin
 .tile.locked .ph{width:100%;aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;border:1px dashed var(--line);font:italic 30px "Cormorant Garamond",serif;color:var(--line)}
 .tile:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 .none{max-width:30em;margin:0 auto;color:var(--mute)}
+.hit{position:absolute;inset:0;border:0;border-radius:50%;padding:0;cursor:pointer;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--ink);font:inherit;
+  background:radial-gradient(circle,rgba(10,14,20,.35),rgba(10,14,20,.78) 72%);animation:rise .6s ease both;z-index:2}
+.hit[hidden]{display:none}
+.ring{pointer-events:none}
+.hit img{width:min(46vw,190px);aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#fff;box-shadow:0 0 0 1px var(--glow),0 0 34px var(--glow);animation:breathe 2.4s ease-in-out infinite}
+.hit .t{font:600 clamp(16px,4.4vw,20px)/1.3 "Shippori Mincho","Cormorant Garamond",serif;max-width:70%;text-align:center}
+.hit .go{font-size:13px;color:var(--glow);letter-spacing:.15em}
+.hit.weak img{opacity:.8;box-shadow:0 0 0 1px var(--line),0 0 18px var(--glowa)}
+@keyframes rise{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes breathe{50%{box-shadow:0 0 0 1px var(--glow),0 0 54px var(--glow)}}
+@media (prefers-reduced-motion:reduce){.hit,.hit img{animation:none}}
 .suggbox{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:0 auto 14px;max-width:30em}
 .suggbox p{flex-basis:100%;margin:0;color:var(--glow);font-size:15px}
 .sug{appearance:none;display:flex;align-items:center;gap:10px;border:1px solid var(--glow);background:var(--bg2);color:var(--ink);border-radius:12px;padding:6px 14px 6px 6px;font:inherit;cursor:pointer;min-height:48px;box-shadow:0 0 24px var(--glowa)}
@@ -135,6 +146,7 @@ html[lang=en] .story p{font-family:"Cormorant Garamond",serif;font-size:21px;lin
         <video id="vid" playsinline muted></video>
         <canvas id="shot"></canvas>
         <div class="idle" id="idle" data-t="idle"></div>
+        <button class="hit" id="hit" type="button" hidden><img id="hitImg" alt=""><span class="t" id="hitT"></span><span class="go" id="hitGo"></span></button>
       </div>
       <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
         <defs><path id="cir" d="M200,200 m-178,0 a178,178 0 1,1 356,0 a178,178 0 1,1 -356,0"/></defs>
@@ -315,7 +327,7 @@ function sampleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.
 const T={
 ja:{lead:'物語の宿るものを、円の中にうつしてください。彼女がそこで見た景色が、ことばになって浮かびあがります。',idle:'月を待つ',
  ring:'ここにうつして ・ かたちは語る ・ 彼女が見た景色 ・ 波の向こうの記憶 ・ 月の満ちる夜に ・ ',
- maybe:'もしかして、これですか？',cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
+ maybe:'もしかして、これですか？',open:'押してひらく',cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
  count:(a,b)=>[a,` / ${b}`],foot:'カメラの映像は外に送られず、この端末の中だけで読みとります。',
  s:{loading:['読み解く術を準備しています…','はじめの一回は少し時間がかかります'],ready:['円の中にうつしてください','「カメラでかざす」を押して、近づいてください'],live:['円の中にうつしてください','近づいて、ゆっくり向きを変えてみて'],
   nocam:['カメラを使えませんでした','「写真で読む」から板を撮影してください。'],
@@ -323,13 +335,13 @@ ja:{lead:'物語の宿るものを、円の中にうつしてください。彼�
   nodev:['カメラが見つかりません','カメラのある端末で開くか、「写真で読む」を使ってください。'],
   busy:['カメラがほかのアプリで使われています','ほかのカメラアプリを閉じてから、もう一度押してください。'],
   inapp:['アプリの中のブラウザではカメラを使えません','右上（または下）のメニューから「ブラウザで開く」を選び、SafariかChromeで開き直してください。今すぐなら「写真で読む」でも読めます。'],
-  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました'],maybe:['はっきりとは読めませんでした','近いものがあります。合っていれば押してください。'],
+  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました','円の中を押すとひらきます'],maybe:['はっきりとは読めませんでした','近いものがあります。合っていれば押してください。'],
   miss:['物語が見つかりませんでした','円いっぱいに入るまで近づいて、撮り直してください。'],notyet:['まだ準備中です','少し待ってからもう一度どうぞ'],badphoto:['写真を開けませんでした','別の写真で試してください。'],
   failed:['読み解く術を読み込めませんでした','通信状況を確かめて、ページを開き直してください。'],again:['ほかのものもさがしてみてください'],
   noset:['この展示は見つかりませんでした','会場のQRコードからもう一度開いてください。'],setload:['展示を読み込んでいます…']}},
 en:{lead:'Hold the thing that keeps a story inside the circle. The scene she once saw there will rise up as words.',idle:'waiting for the moon',
  ring:'hold it here · the shapes speak · scenes she has seen · memories beyond the waves · ',
- maybe:'Is it this one?',cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
+ maybe:'Is it this one?',open:'tap to open',cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
  count:(a,b)=>[a,` / ${b}`],foot:'The camera image never leaves this device; it is read here only.',
  s:{loading:['Preparing to read…','The first time takes a little while'],ready:['Hold it inside the circle','Tap “Scan with camera” and come close'],live:['Hold it inside the circle','Come close and slowly change the angle'],
   nocam:['The camera could not be used','Take a photo with “Read from a photo”.'],
@@ -337,7 +349,7 @@ en:{lead:'Hold the thing that keeps a story inside the circle. The scene she onc
   nodev:['No camera was found','Open this page on a device with a camera, or use “Read from a photo”.'],
   busy:['The camera is used by another app','Close other camera apps and try again.'],
   inapp:['The camera does not work inside this app','Use the menu to “Open in browser” (Safari or Chrome). Or use “Read from a photo” now.'],
-  insecure:['The camera needs a secure address','Reopen the page with an address starting with https://.'],reading:['Reading…'],found:['A story was found'],maybe:['Could not read it clearly','A close match was found. Tap it if it is right.'],
+  insecure:['The camera needs a secure address','Reopen the page with an address starting with https://.'],reading:['Reading…'],found:['A story was found','Tap inside the circle to open it'],maybe:['Could not read it clearly','A close match was found. Tap it if it is right.'],
   miss:['No story was found','Come closer until it fills the circle, and try again.'],notyet:['Still preparing','Please try again in a moment'],badphoto:['Could not open the photo','Please try another one.'],
   failed:['Could not load the reader','Check your connection and reopen the page.'],again:['Look for another one'],
   noset:['This exhibition was not found','Please open it again from the QR code at the venue.'],setload:['Loading the exhibition…']}}};
@@ -400,7 +412,7 @@ function renderFound(){
 }
 
 function reveal(bd){
-  stopCam();$('sugg').hidden=true;shown=bd;remember(bd.id);setSrc($('sImg'),imgURL(bd));$('sTitle').textContent=titleOf(bd);renderGallery(bd);
+  stopCam();clearHit();shown=bd;remember(bd.id);setSrc($('sImg'),imgURL(bd));$('sTitle').textContent=titleOf(bd);renderGallery(bd);
   const body=$('sBody');body.textContent='';let k=0;
   for(const para of storyOf(bd).split(/\n\s*\n/)){const p=document.createElement('p');
     const parts=lang==='en'?para.replace(/\n/g,' ').split(/(\s+)/):[...para.replace(/\n/g,'')];
@@ -418,9 +430,13 @@ function best(frame){const T=[];for(const bd of boards){const L=feats.get(bd.id)
 // strong = open right away; weak = suggest ("is it this one?")
 const STRONG=12,WEAK=7;
 const isStrong=r=>r.top&&r.score>=STRONG&&r.score>=r.second*1.4;
-function suggest(keys){const box=$('sugg');box.textContent='';const C=[...new Set(keys||[])].slice(0,2).map(key=>({key}));box.hidden=!C.length;if(!C.length)return;
-  const h=document.createElement('p');h.textContent=L().maybe;box.append(h);
-  for(const x of C){const b=document.createElement('button');b.type='button';b.className='sug';const im=document.createElement('img');im.alt='';setSrc(im,imgURL(x.key));const t=document.createElement('span');t.textContent=titleOf(x.key);b.append(im,t);b.onclick=()=>{box.hidden=true;reveal(x.key);};box.append(b);}}
+let hitKey=null,hitT=0;
+function suggest(keys,strong){const k=(keys||[])[0];if(!k){return;}hitT=Date.now();
+  if(hitKey!==k){hitKey=k;setSrc($('hitImg'),imgURL(k));$('hitT').textContent=titleOf(k);}
+  $('hit').classList.toggle('weak',!strong);$('hitGo').textContent=strong?L().open:L().maybe;$('hit').hidden=false;
+  status(strong?'found':'maybe',strong?undefined:undefined);}
+function clearHit(){$('hit').hidden=true;hitKey=null;}
+$('hit').onclick=()=>{if(hitKey){const k=hitKey;clearHit();reveal(k);}};
 // ---- object recognition by appearance (MobileNet embeddings, works for 3D objects seen from any side) ----
 let net=null,embs=new Map(),bgEmb=[],E_STRONG=.82,E_WEAK=.74;const E_MARGIN=.035;
 function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.append(s);});}
@@ -452,7 +468,7 @@ const embStrong=r=>r.top&&r.sim>=E_STRONG&&r.sim-r.second>=E_MARGIN;
 const weakKeys=(r,e)=>[...(r?r.list.filter(x=>x.score>=WEAK).map(x=>x.key):[]),...(e?e.list.filter(x=>x.score>=E_WEAK).map(x=>x.key):[])];
 function stopCam(){clearTimeout(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
 $('camBtn').onclick=async()=>{
-  if(stream){stopCam();showLens(null);status('ready');return;}
+  if(stream){stopCam();clearHit();showLens(null);status('ready');return;}
   const ua=navigator.userAgent;
   if(!window.isSecureContext){status('insecure');return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status(/Line\/|Instagram|FBAN|FBAV|FB_IAB|Twitter|MicroMessenger/i.test(ua)?'inapp':'nocam');$('photoLbl').focus();return;}
@@ -468,15 +484,17 @@ $('camBtn').onclick=async()=>{
     // appearance (every frame, the area inside the circle)
     const e=rankEmb(square(v,.8));
     if(embStrong(e)&&e.top===eLast)eh++;else eh=embStrong(e)?1:0;eLast=e.top;
-    if(eh>=3){$('sugg').hidden=true;reveal(e.top);return;}
+    if(eh>=2)suggest([e.top],true);
     // flat picture matching (every other frame, heavier)
     if(tick%2===0||!net){const z=(tick%4===2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
       oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
       const f=featsOf(cv,oc,900,5000);r=best(f);f.des.delete();
       if(isStrong(r)&&r.top===lastBest)hits++;else hits=isStrong(r)?1:0;lastBest=r.top;
-      if(hits>=2||(isStrong(r)&&r.score>=30)){hits=0;$('sugg').hidden=true;reveal(r.top);return;}}
+      if(hits>=2||(isStrong(r)&&r.score>=30))suggest([r.top],true);}
     tick++;
-    const k=weakKeys(r&&!isStrong(r)?r:null,e);if(k.length){weakT=Date.now();suggest(k);}else if(Date.now()-weakT>2500)$('sugg').hidden=true;
+    const strongNow=Date.now()-hitT<200&&!$('hit').classList.contains('weak');
+    if(!strongNow){const k=weakKeys(r&&!isStrong(r)?r:null,e);if(k.length&&(!hitKey||$('hit').classList.contains('weak')||Date.now()-hitT>2500))suggest(k,false);}
+    if(hitKey&&Date.now()-hitT>3000){clearHit();status('live');}
     timer=setTimeout(step,net?60:120);};
   timer=setTimeout(step,200);
 };
@@ -487,14 +505,14 @@ async function readPhoto(canvas){
   let f=featsOf(cv,canvas,900,5000);let r=best(f);f.des.delete();
   if(!isStrong(r)){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
     f=featsOf(cv,z,900,5000);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
-  $('sugg').hidden=true;
   let e=rankEmb(square(canvas,.8));const e2=rankEmb(square(canvas,1));if(e2.sim>e.sim)e=e2;
   await new Promise(r=>setTimeout(r,900));busy(false);
-  if(isStrong(r)){status('found',titleOf(r.top));reveal(r.top);}
-  else if(embStrong(e)){status('found',titleOf(e.top));reveal(e.top);}
-  else{const k=weakKeys(r,e);if(k.length){status('maybe');suggest(k);}else status('miss');}
+  clearHit();
+  if(isStrong(r))suggest([r.top],true);
+  else if(embStrong(e))suggest([e.top],true);
+  else{const k=weakKeys(r,e);if(k.length)suggest(k,false);else status('miss');}
 }
-$('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();
+$('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();clearHit();
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);await readPhoto(toCanvas(im,1200));}catch(err){status('badphoto');}};
 
 // load exhibition: same site first, then raw.githubusercontent.com (fresh right after publishing)
