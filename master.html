@@ -142,6 +142,12 @@ input[type=password],input[type=url]{width:100%;font:16px "Zen Kaku Gothic New",
 <section class="band sec">
   <div class="wrap">
     <h2>2. 板を登録する</h2>
+    <div class="panel" style="margin-bottom:16px">
+      <label class="f" for="fBg" style="margin-top:0">会場の背景写真（読み取る物が写っていない写真・3〜5枚）</label>
+      <input id="fBg" type="file" accept="image/*" multiple>
+      <div class="gal" id="bgBox"></div>
+      <p class="hint" style="margin-bottom:0">壁・床・什器など、お客さんがスマホを向けそうな「物以外」を撮ってください。何も写っていないのに物語が開いてしまうのを防ぎます。</p>
+    </div>
     <div class="cards" id="cards"></div>
     <div class="acts" style="justify-content:flex-start;margin-top:14px">
       <button class="btn small ghost" id="addSample">見本「月読の窯」を加える</button>
@@ -149,13 +155,13 @@ input[type=password],input[type=url]{width:100%;font:16px "Zen Kaku Gothic New",
     </div>
     <details class="add" id="addBox">
       <summary id="addSum">新しい板を登録する</summary>
-      <label class="f" for="fImg">MDFのデザイン（刻印データ）か、焼き上がった板の写真</label>
+      <label class="f" for="fImg">読み取る物の代表写真（板なら刻印データか写真、立体の物なら正面の写真）</label>
       <input id="fImg" type="file" accept="image/*">
       <div class="q" id="fQ"></div>
-      <label class="f" for="fRef">認識用の写真を追加（実物の板を、角度・距離・明るさを変えて何枚か）</label>
+      <label class="f" for="fRef">認識用の写真を追加（実物を、角度・距離・明るさを変えて何枚か）</label>
       <input id="fRef" type="file" accept="image/*" multiple>
       <div class="gal" id="refBox"></div>
-      <p class="hint" style="margin-top:0">会場で実際に読ませる条件（照明・よく立つ位置）で撮った写真ほど効きます。3〜5枚が目安です。</p>
+      <p class="hint" style="margin-top:0">立体の物は、ぐるっと一周まわりながら正面・斜め・横から5〜10枚。会場の照明で撮るほど効きます。平らな板は3〜5枚で十分です。</p>
       <label class="f" for="fGal">物語の画面に出す写真（ギャラリー・何枚でも）</label>
       <input id="fGal" type="file" accept="image/*" multiple>
       <div class="gal" id="galBox"></div>
@@ -408,6 +414,7 @@ async function openSet(id){
   if(d){cur=d;}
   else if(remoteSets.includes(id)){try{const f=await api('/contents/sets/'+id+'/set.json');cur=JSON.parse(utf8b64(f.content));cur.id=id;}catch(e){msg('pubMsg','展示を読み込めませんでした（'+e.message+'）','ng');}}
   else cur={id,nameJa:'',nameEn:'',boards:[]};
+  cur.bg=cur.bg||[];renderBg();
   $('sNameJa').value=cur.nameJa||'';$('sNameEn').value=cur.nameEn||'';$('sId').value=cur.id;
   $('sId').disabled=remoteSets.includes(id);$('idHint').textContent=remoteSets.includes(id)?'公開済みの展示は、URLが変わらないよう名前を固定しています':'お客さん用URLの末尾になります';
   $('issue').hidden=true;msg('pubMsg',d&&remoteSets.includes(id)?'この端末に未公開の変更があります':'');if(!remoteSets.includes(id))saveDraft();try{localStorage.setItem(DRAFT+'last',id);}catch(e){}fillSetSel();render();prep();
@@ -459,10 +466,12 @@ function listUI(get,boxId,withFeat){const box=$(boxId);box.textContent='';const 
   if(i>0){const l=document.createElement('button');l.type='button';l.className='l';l.textContent='←';l.setAttribute('aria-label','前へ');l.onclick=()=>{L.splice(i-1,0,L.splice(i,1)[0]);listUI(get,boxId,withFeat);};d.append(l);}
   if(withFeat&&g.n!=null){const t=document.createElement('small');t.textContent=g.n;t.style.cssText='position:absolute;left:4px;bottom:4px;background:rgba(10,14,20,.8);border-radius:6px;padding:0 6px;font-size:12px';d.append(t);}
   box.append(d);});}
+const renderBg=()=>{listUI(()=>cur.bg||(cur.bg=[]),'bgBox',false);};
 const renderGal=()=>listUI(()=>pendingGal,'galBox',false),renderRef=()=>listUI(()=>pendingRef,'refBox',true);
 async function addFiles(e,L,max,q,withFeat,done){for(const file of [...e.target.files]){try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);const c=toCanvas(im,max);const o={img:c.toDataURL('image/jpeg',q)};
   if(withFeat&&cv){const f=featsOf(cv,c,640);o.n=f.n;f.des.delete();}L.push(o);}catch(err){}}e.target.value='';done();}
 $('fGal').onchange=e=>addFiles(e,pendingGal,1400,.8,false,renderGal);
+$('fBg').onchange=e=>addFiles(e,cur.bg||(cur.bg=[]),800,.85,false,()=>{renderBg();saveDraft();msg('pubMsg','未公開の変更があります。「公開してURLを発行」で反映されます');});
 $('fRef').onchange=e=>addFiles(e,pendingRef,800,.85,true,renderRef);
 $('fCancel').onclick=()=>{$('addBox').open=false;editing=null;pendingGal=[];pendingRef=[];renderGal();renderRef();$('addSum').textContent='新しい板を登録する';};
 $('fSave').onclick=()=>{
@@ -488,10 +497,11 @@ $('publish').onclick=async()=>{
     const files=[],apply=[];let k=0;const stamp=Date.now();
     const plan=(o,tag,b)=>{if(!o.img)return;const v=stamp+(k++);const file=b.id+tag+v.toString(36)+'.jpg';o._nf=file;o._nv=v;files.push({path:'sets/'+cur.id+'/'+file,b64:o.img.split(',')[1]});
       apply.push(()=>{o.file=file;o.v=v;o.preview=o.img;delete o.img;delete o._nf;delete o._nv;});};
+    (cur.bg||[]).forEach(g=>plan(g,'-bg',{id:'set'}));
     for(const b of cur.boards){(b.gallery||[]).forEach(g=>plan(g,'-g',b));(b.refs||[]).forEach(g=>plan(g,'-r',b));plan(b,'-',b);}
     const out=o=>({file:o._nf||o.file,v:o._nv||o.v});
     const boardsOut=cur.boards.map(b=>({id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',...out(b),gallery:(b.gallery||[]).map(out),refs:(b.refs||[]).map(out)}));
-    const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),boards:boardsOut};
+    const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),bg:(cur.bg||[]).map(out),boards:boardsOut};
     files.push({path:'sets/'+cur.id+'/set.json',b64:b64utf8(JSON.stringify(data,null,1))});
     // one commit for everything (GitHub Pages rebuilds once)
     const ref=await api('/git/ref/heads/main');
@@ -509,7 +519,7 @@ $('publish').onclick=async()=>{
     if(!remoteSets.includes(cur.id))remoteSets.push(cur.id);
     try{localStorage.removeItem(DRAFT+cur.id);}catch(e){}fillSetSel();$('sId').disabled=true;render();
     msg('pubMsg','公開しました。お客さん用サイトですぐに読めます','ok');showIssue();
-  }catch(e){for(const b of cur.boards)for(const o of [b,...(b.gallery||[]),...(b.refs||[])]){delete o._nf;delete o._nv;}msg('pubMsg','公開できませんでした（'+e.message+'）。接続設定とトークンの権限を確かめてください','ng');}
+  }catch(e){for(const o of (cur.bg||[])){delete o._nf;delete o._nv;}for(const b of cur.boards)for(const o of [b,...(b.gallery||[]),...(b.refs||[])]){delete o._nf;delete o._nv;}msg('pubMsg','公開できませんでした（'+e.message+'）。接続設定とトークンの権限を確かめてください','ng');}
   btn.disabled=false;};
 
 // ---- URL + QR ----

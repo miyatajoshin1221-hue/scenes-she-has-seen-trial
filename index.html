@@ -313,33 +313,33 @@ function drawWaves(svg){let d='';for(let k=0;k<6;k++){let p=`M0 ${60+k*16}`;for(
 function sampleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;drawSample(c.getContext('2d'),w,h);return c;}
 
 const T={
-ja:{lead:'板に刻まれた絵を、円の中にうつしてください。彼女がそこで見た景色が、ことばになって浮かびあがります。',idle:'月を待つ',
- ring:'ここに板をうつして ・ 刻まれた絵は語る ・ 彼女が見た景色 ・ 波の向こうの記憶 ・ 月の満ちる夜に ・ ',
- maybe:'もしかして、この板ですか？',cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
+ja:{lead:'物語の宿るものを、円の中にうつしてください。彼女がそこで見た景色が、ことばになって浮かびあがります。',idle:'月を待つ',
+ ring:'ここにうつして ・ かたちは語る ・ 彼女が見た景色 ・ 波の向こうの記憶 ・ 月の満ちる夜に ・ ',
+ maybe:'もしかして、これですか？',cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
  count:(a,b)=>[a,` / ${b}`],foot:'カメラの映像は外に送られず、この端末の中だけで読みとります。',
- s:{loading:['読み解く術を準備しています…','はじめの一回は少し時間がかかります'],ready:['板を円の中にうつしてください','「カメラでかざす」を押して、板に近づいてください'],live:['板を円の中にうつしてください','近づいて、正面から'],
+ s:{loading:['読み解く術を準備しています…','はじめの一回は少し時間がかかります'],ready:['円の中にうつしてください','「カメラでかざす」を押して、近づいてください'],live:['円の中にうつしてください','近づいて、ゆっくり向きを変えてみて'],
   nocam:['カメラを使えませんでした','「写真で読む」から板を撮影してください。'],
   denied:['カメラの使用が許可されていません','ブラウザの設定でこのサイトのカメラを「許可」にして、ページを開き直してください。iPhoneは「設定」→「Safari」→「カメラ」、Androidのchromeはアドレス欄左のマークから変えられます。今すぐなら「写真で読む」でも読めます。'],
   nodev:['カメラが見つかりません','カメラのある端末で開くか、「写真で読む」を使ってください。'],
   busy:['カメラがほかのアプリで使われています','ほかのカメラアプリを閉じてから、もう一度押してください。'],
   inapp:['アプリの中のブラウザではカメラを使えません','右上（または下）のメニューから「ブラウザで開く」を選び、SafariかChromeで開き直してください。今すぐなら「写真で読む」でも読めます。'],
-  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました'],maybe:['はっきりとは読めませんでした','近い板があります。合っていれば押してください。'],
-  miss:['物語が見つかりませんでした','板が円いっぱいに入るまで近づいて、正面から撮り直してください。'],notyet:['まだ準備中です','少し待ってからもう一度どうぞ'],badphoto:['写真を開けませんでした','別の写真で試してください。'],
-  failed:['読み解く術を読み込めませんでした','通信状況を確かめて、ページを開き直してください。'],again:['ほかの板もさがしてみてください'],
+  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました'],maybe:['はっきりとは読めませんでした','近いものがあります。合っていれば押してください。'],
+  miss:['物語が見つかりませんでした','円いっぱいに入るまで近づいて、撮り直してください。'],notyet:['まだ準備中です','少し待ってからもう一度どうぞ'],badphoto:['写真を開けませんでした','別の写真で試してください。'],
+  failed:['読み解く術を読み込めませんでした','通信状況を確かめて、ページを開き直してください。'],again:['ほかのものもさがしてみてください'],
   noset:['この展示は見つかりませんでした','会場のQRコードからもう一度開いてください。'],setload:['展示を読み込んでいます…']}},
-en:{lead:'Hold the picture engraved on a board inside the circle. The scene she once saw there will rise up as words.',idle:'waiting for the moon',
- ring:'hold the board here · the carved lines speak · scenes she has seen · memories beyond the waves · ',
- maybe:'Is it this board?',cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
+en:{lead:'Hold the thing that keeps a story inside the circle. The scene she once saw there will rise up as words.',idle:'waiting for the moon',
+ ring:'hold it here · the shapes speak · scenes she has seen · memories beyond the waves · ',
+ maybe:'Is it this one?',cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
  count:(a,b)=>[a,` / ${b}`],foot:'The camera image never leaves this device; it is read here only.',
- s:{loading:['Preparing to read…','The first time takes a little while'],ready:['Hold the board inside the circle','Tap “Scan with camera” and come close to a board'],live:['Hold the board inside the circle','Come close, face it straight on'],
+ s:{loading:['Preparing to read…','The first time takes a little while'],ready:['Hold it inside the circle','Tap “Scan with camera” and come close'],live:['Hold it inside the circle','Come close and slowly change the angle'],
   nocam:['The camera could not be used','Take a photo with “Read from a photo”.'],
   denied:['Camera access is not allowed','Allow the camera for this site in your browser settings and reopen the page. On iPhone: Settings → Safari → Camera. On Android Chrome: tap the icon left of the address bar. Or use “Read from a photo”.'],
   nodev:['No camera was found','Open this page on a device with a camera, or use “Read from a photo”.'],
   busy:['The camera is used by another app','Close other camera apps and try again.'],
   inapp:['The camera does not work inside this app','Use the menu to “Open in browser” (Safari or Chrome). Or use “Read from a photo” now.'],
   insecure:['The camera needs a secure address','Reopen the page with an address starting with https://.'],reading:['Reading…'],found:['A story was found'],maybe:['Could not read it clearly','A close match was found. Tap it if it is right.'],
-  miss:['No story was found','Come closer until the board fills the circle, and shoot it straight on.'],notyet:['Still preparing','Please try again in a moment'],badphoto:['Could not open the photo','Please try another one.'],
-  failed:['Could not load the reader','Check your connection and reopen the page.'],again:['Look for another board'],
+  miss:['No story was found','Come closer until it fills the circle, and try again.'],notyet:['Still preparing','Please try again in a moment'],badphoto:['Could not open the photo','Please try another one.'],
+  failed:['Could not load the reader','Check your connection and reopen the page.'],again:['Look for another one'],
   noset:['This exhibition was not found','Please open it again from the QR code at the venue.'],setload:['Loading the exhibition…']}}};
 let rawBase='',lang='ja',set=null,base='',boards=[],feats=new Map(),cv=null,stream=null,timer=null,hits=0,lastBest=null,lastStatus=['setload'],shown=null,seen=new Set();
 const L=()=>T[lang];
@@ -418,9 +418,38 @@ function best(frame){const T=[];for(const bd of boards){const L=feats.get(bd.id)
 // strong = open right away; weak = suggest ("is it this one?")
 const STRONG=12,WEAK=7;
 const isStrong=r=>r.top&&r.score>=STRONG&&r.score>=r.second*1.4;
-function suggest(r){const box=$('sugg');box.textContent='';const C=(r&&r.list||[]).filter(x=>x.score>=WEAK).slice(0,2);box.hidden=!C.length;if(!C.length)return;
+function suggest(keys){const box=$('sugg');box.textContent='';const C=[...new Set(keys||[])].slice(0,2).map(key=>({key}));box.hidden=!C.length;if(!C.length)return;
   const h=document.createElement('p');h.textContent=L().maybe;box.append(h);
   for(const x of C){const b=document.createElement('button');b.type='button';b.className='sug';const im=document.createElement('img');im.alt='';setSrc(im,imgURL(x.key));const t=document.createElement('span');t.textContent=titleOf(x.key);b.append(im,t);b.onclick=()=>{box.hidden=true;reveal(x.key);};box.append(b);}}
+// ---- object recognition by appearance (MobileNet embeddings, works for 3D objects seen from any side) ----
+let net=null,embs=new Map(),bgEmb=[],E_STRONG=.82,E_WEAK=.74;const E_MARGIN=.035;
+function loadScript(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.append(s);});}
+async function loadNet(){try{await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
+  net=await mobilenet.load({version:2,alpha:1.0});}catch(e){net=null;}return net;}
+function square(src,frac){const w=src.videoWidth||src.width,h=src.videoHeight||src.height,side=Math.min(w,h)*(frac||1),c=document.createElement('canvas');c.width=c.height=224;
+  c.getContext('2d').drawImage(src,(w-side)/2,(h-side)/2,side,side,0,0,224,224);return c;}
+function embed(c){return tf.tidy(()=>{const t=net.infer(c,true).flatten();return t.div(t.norm()).dataSync().slice();});}
+const cos=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s;};
+async function prepEmb(){if(!net)return;
+  for(const bd of boards){if(embs.has(bd.id))continue;const L=[];for(const o of [bd,...(bd.refs||[])]){if(!o||!o.file)continue;try{const im=await loadImg(imgURL(o));L.push(embed(square(im,1)));L.push(embed(square(im,.7)));}catch(e){}}if(L.length)embs.set(bd.id,L);}
+  bgEmb=[];for(const o of (set.bg||[])){try{const im=await loadImg(imgURL(o));bgEmb.push(embed(square(im,1)),embed(square(im,.7)));}catch(e){}}
+  // calibrate: how alike are photos of the same thing vs. different things (and vs. the empty venue)
+  const same=[],diff=[],ids=[...embs.keys()];
+  for(let i=0;i<ids.length;i++){const A=embs.get(ids[i]);for(let a=0;a<A.length;a++)for(let b=a+1;b<A.length;b++)same.push(cos(A[a],A[b]));
+    for(let j=i+1;j<ids.length;j++)for(const x of A)for(const y of embs.get(ids[j]))diff.push(cos(x,y));
+    for(const x of A)for(const y of bgEmb)diff.push(cos(x,y));}
+  const q=(arr,p)=>{if(!arr.length)return null;const s=arr.slice().sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*s.length))];};
+  const sm=q(same,.3)??.88,dh=q(diff,.95)??.7;
+  E_STRONG=Math.min(.95,Math.max(.7,dh+.06,(sm+dh)/2));E_WEAK=Math.max(.55,Math.min(E_STRONG-.06,dh+.02));
+}
+function rankEmb(c){if(!net||!embs.size)return{top:null,sim:0,second:0,list:[]};const e=embed(c);const list=[];
+  for(const bd of boards){const L=embs.get(bd.id);if(!L)continue;let m=0;for(const x of L)m=Math.max(m,cos(e,x));list.push({key:bd,score:m});}
+  list.sort((a,b)=>b.score-a.score);
+  // closer to the empty venue than to any object: nothing is there
+  let bgs=0;for(const x of bgEmb)bgs=Math.max(bgs,cos(e,x));if(list[0]&&bgs>=list[0].score-.01)return{top:null,sim:0,second:0,list:[]};
+  return{top:list[0]&&list[0].key,sim:list[0]?list[0].score:0,second:Math.max(list[1]?list[1].score:0,bgs),list};}
+const embStrong=r=>r.top&&r.sim>=E_STRONG&&r.sim-r.second>=E_MARGIN;
+const weakKeys=(r,e)=>[...(r?r.list.filter(x=>x.score>=WEAK).map(x=>x.key):[]),...(e?e.list.filter(x=>x.score>=E_WEAK).map(x=>x.key):[])];
 function stopCam(){clearTimeout(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
 $('camBtn').onclick=async()=>{
   if(stream){stopCam();showLens(null);status('ready');return;}
@@ -434,15 +463,21 @@ $('camBtn').onclick=async()=>{
     $('photoLbl').focus();return;}
   const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});showLens('vid');busy(true);$('camBtn').textContent=L().stop;status('live');hits=0;
   const oc=document.createElement('canvas');
-  let tick=0,weakSeen=null,weakT=0;
+  let tick=0,weakT=0,eh=0,eLast=null,r=null;
   const step=()=>{if(!stream)return;if(!v.videoWidth){timer=setTimeout(step,200);return;}
-    const z=(tick++%2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
-    oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
-    const f=featsOf(cv,oc,900,5000);const r=best(f);f.des.delete();
-    if(isStrong(r)&&r.top===lastBest)hits++;else hits=isStrong(r)?1:0;lastBest=r.top;
-    if(hits>=2||(isStrong(r)&&r.score>=30)){hits=0;$('sugg').hidden=true;reveal(r.top);return;}
-    if(!isStrong(r)&&r.score>=WEAK){weakSeen=r;weakT=Date.now();suggest(r);}else if(Date.now()-weakT>2500)$('sugg').hidden=true;
-    timer=setTimeout(step,120);};
+    // appearance (every frame, the area inside the circle)
+    const e=rankEmb(square(v,.8));
+    if(embStrong(e)&&e.top===eLast)eh++;else eh=embStrong(e)?1:0;eLast=e.top;
+    if(eh>=3){$('sugg').hidden=true;reveal(e.top);return;}
+    // flat picture matching (every other frame, heavier)
+    if(tick%2===0||!net){const z=(tick%4===2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
+      oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
+      const f=featsOf(cv,oc,900,5000);r=best(f);f.des.delete();
+      if(isStrong(r)&&r.top===lastBest)hits++;else hits=isStrong(r)?1:0;lastBest=r.top;
+      if(hits>=2||(isStrong(r)&&r.score>=30)){hits=0;$('sugg').hidden=true;reveal(r.top);return;}}
+    tick++;
+    const k=weakKeys(r&&!isStrong(r)?r:null,e);if(k.length){weakT=Date.now();suggest(k);}else if(Date.now()-weakT>2500)$('sugg').hidden=true;
+    timer=setTimeout(step,net?60:120);};
   timer=setTimeout(step,200);
 };
 async function readPhoto(canvas){
@@ -453,8 +488,11 @@ async function readPhoto(canvas){
   if(!isStrong(r)){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
     f=featsOf(cv,z,900,5000);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
   $('sugg').hidden=true;
+  let e=rankEmb(square(canvas,.8));const e2=rankEmb(square(canvas,1));if(e2.sim>e.sim)e=e2;
   await new Promise(r=>setTimeout(r,900));busy(false);
-  if(isStrong(r)){status('found',titleOf(r.top));reveal(r.top);}else if(r.score>=WEAK){status('maybe');suggest(r);}else status('miss');
+  if(isStrong(r)){status('found',titleOf(r.top));reveal(r.top);}
+  else if(embStrong(e)){status('found',titleOf(e.top));reveal(e.top);}
+  else{const k=weakKeys(r,e);if(k.length){status('maybe');suggest(k);}else status('miss');}
 }
 $('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);await readPhoto(toCanvas(im,1200));}catch(err){status('badphoto');}};
@@ -473,7 +511,8 @@ async function loadImg(u){try{return await imgFromURL(u);}catch(e){if(rawBase&&!
 async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;const list=[];
   for(const o of [bd,...(bd.refs||[])]){if(!o||!o.file)continue;try{const c=toCanvas(await loadImg(imgURL(o)),800);list.push({key:bd,small:featsOf(cv,c,640,300),full:featsOf(cv,c,640,1000)});}catch(e){}}
   if(list.length)feats.set(bd.id,list);}}
-let ready=0;const maybeReady=async()=>{if(++ready<2)return;await prep();$('camBtn').disabled=false;status('ready');};
+let ready=0;const maybeReady=async()=>{if(++ready<2)return;await prep();$('camBtn').disabled=false;status('ready');const n=await netP;if(n){await prepEmb();}};
+const netP=loadNet();
 
 try{lang=localStorage.getItem('ssh.lang')||((navigator.language||'ja').startsWith('ja')?'ja':'en');}catch(e){lang='ja';}
 applyLang();
