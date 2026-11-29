@@ -179,8 +179,8 @@ html[lang=en] .story p{font-family:"Cormorant Garamond",serif;font-size:21px;lin
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 
 // Draw the sample board illustration (black engraving on white), w x h canvas ctx
-function drawSample(ctx,W,H){
-  const r=rng(7);
+function drawSample(ctx,W,H,seed){
+  const r=rng(seed||7);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='#111';ctx.fillStyle='#111';ctx.lineCap='round';ctx.lineJoin='round';
   const u=W/800;
@@ -227,12 +227,13 @@ function drawSample(ctx,W,H){
 }
 
 // ORB features. cv = opencv module, src = cv.Mat RGBA
-function features(cv,src,maxSide){
+function features(cv,src,maxSide,nf){
   const g=new cv.Mat();cv.cvtColor(src,g,cv.COLOR_RGBA2GRAY);
   const sc=Math.min(1,maxSide/Math.max(g.cols,g.rows));
   if(sc<1)cv.resize(g,g,new cv.Size(Math.round(g.cols*sc),Math.round(g.rows*sc)),0,0,cv.INTER_AREA);
-  cv.GaussianBlur(g,g,new cv.Size(3,3),0);cv.normalize(g,g,0,255,cv.NORM_MINMAX);
-  const orb=new cv.ORB(1200),kp=new cv.KeyPointVector(),des=new cv.Mat(),none=new cv.Mat();
+  cv.GaussianBlur(g,g,new cv.Size(3,3),0);
+  {const cl=new cv.CLAHE(2.5,new cv.Size(8,8));cl.apply(g,g);cl.delete();}
+  const orb=new cv.ORB(nf||1200),kp=new cv.KeyPointVector(),des=new cv.Mat(),none=new cv.Mat();
   orb.detectAndCompute(g,none,kp,des);
   const pts=[];for(let i=0;i<kp.size();i++){const p=kp.get(i).pt;pts.push(p.x,p.y);}
   const out={des,pts,w:g.cols,h:g.rows,n:kp.size()};
@@ -246,7 +247,7 @@ function matchScore(cv,frame,target){
   bf.knnMatch(target.des,frame.des,mm,2);
   const a=[],b=[];
   for(let i=0;i<mm.size();i++){const m=mm.get(i);if(m.size()<2)continue;const m0=m.get(0),m1=m.get(1);
-    if(m0.distance<0.78*m1.distance){a.push(target.pts[m0.queryIdx*2],target.pts[m0.queryIdx*2+1]);b.push(frame.pts[m0.trainIdx*2],frame.pts[m0.trainIdx*2+1]);}}
+    if(m0.distance<(globalThis.RATIO||0.85)*m1.distance){a.push(target.pts[m0.queryIdx*2],target.pts[m0.queryIdx*2+1]);b.push(frame.pts[m0.trainIdx*2],frame.pts[m0.trainIdx*2+1]);}}
   bf.delete();mm.delete();
   const good=a.length/2;if(good<10)return 0;
   const A=cv.matFromArray(good,1,cv.CV_32FC2,a),B=cv.matFromArray(good,1,cv.CV_32FC2,b),mask=new cv.Mat();
@@ -254,8 +255,20 @@ function matchScore(cv,frame,target){
   let inl=0;
   if(!H.empty()&&H.rows==3){const h=H.data64F,P=[[0,0],[target.w,0],[target.w,target.h],[0,target.h]].map(([x,y])=>{const z=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/z,(h[3]*x+h[4]*y+h[5])/z]});
     let sgn=0,ok=true,area=0;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=P[(i+2)%4];const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!sgn)sgn=Math.sign(cr);else if(Math.sign(cr)!=sgn)ok=false;area+=a[0]*b[1]-b[0]*a[1];}
-    area=Math.abs(area)/2;if(ok&&area>frame.w*frame.h*0.03&&area<frame.w*frame.h*4)for(let i=0;i<mask.rows;i++)inl+=mask.data[i];}
+    area=Math.abs(area)/2;if(ok&&area>frame.w*frame.h*0.015&&area<frame.w*frame.h*4)for(let i=0;i<mask.rows;i++)inl+=mask.data[i];}
   A.delete();B.delete();mask.delete();H.delete();return inl;
+}
+function goodCount(cv,frame,target){
+  if(frame.n<10||target.n<10)return 0;
+  const bf=new cv.BFMatcher(cv.NORM_HAMMING,false),mm=new cv.DMatchVectorVector();bf.knnMatch(target.des,frame.des,mm,2);let g=0;
+  for(let i=0;i<mm.size();i++){const m=mm.get(i);if(m.size()<2)continue;if(m.get(0).distance<(globalThis.RATIO||0.85)*m.get(1).distance)g++;}
+  bf.delete();mm.delete();return g;
+}
+// targets: [{small,full,key}] -> best {key,score}
+function bestMatch(cv,frame,targets,topK){
+  let cand=targets;
+  if(targets.length>topK){cand=targets.map(t=>({t,g:goodCount(cv,frame,t.small)})).sort((a,b)=>b.g-a.g).slice(0,topK).map(x=>x.t);}
+  let key=null,score=0;for(const t of cand){const s=matchScore(cv,frame,t.full);if(s>score){score=s;key=t.key;}}return{key,score};
 }
 
 
@@ -282,7 +295,7 @@ No fire is lit here now. Yet on bright moonlit nights, if you listen closely, yo
 function imgFromURL(u){return new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u;});}
 function toCanvas(img,max){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,s=Math.min(1,max/Math.max(w,h));
   const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;}
-function featsOf(cv,canvas,max){const m=cv.matFromImageData(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height));const f=features(cv,m,max);m.delete();return f;}
+function featsOf(cv,canvas,max,nf){const m=cv.matFromImageData(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height));const f=features(cv,m,max,nf);m.delete();return f;}
 // opencv (Module is thenable: never resolve a promise with it)
 function getCv(onReady,onFail){const s=document.createElement('script');s.src=window.OPENCV_URL||'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js';s.async=true;
   let fired=false;const fire=m=>{if(fired||!m||!m.Mat)return;fired=true;clearInterval(poll);onReady(m);};
@@ -394,8 +407,8 @@ document.addEventListener('keydown',e=>{if($('lb').classList.contains('on')){if(
 
 function showLens(w){$('vid').style.display=w==='vid'?'block':'none';$('shot').style.display=w==='shot'?'block':'none';$('idle').style.display=w?'none':'grid';}
 const busy=on=>$('lens').classList.toggle('busy',on);
-function best(frame){let top=null,score=0;for(const bd of boards){const L=feats.get(bd.id);if(!L)continue;for(const f of L){const s=matchScore(cv,frame,f);if(s>score){score=s;top=bd;}}}return{top,score};}
-function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
+function best(frame){const T=[];for(const bd of boards){const L=feats.get(bd.id);if(L)T.push(...L);}const r=bestMatch(cv,frame,T,3);return{top:r.key,score:r.score};}
+function stopCam(){clearTimeout(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
 $('camBtn').onclick=async()=>{
   if(stream){stopCam();showLens(null);status('ready');return;}
   const ua=navigator.userAgent;
@@ -409,21 +422,24 @@ $('camBtn').onclick=async()=>{
   const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});showLens('vid');busy(true);$('camBtn').textContent=L().stop;status('live');hits=0;
   const oc=document.createElement('canvas');
   let tick=0;
-  timer=setInterval(()=>{if(!v.videoWidth)return;const z=(tick++%2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
+  const step=()=>{if(!stream)return;if(!v.videoWidth){timer=setTimeout(step,200);return;}
+    const z=(tick++%2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
     oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
-    const f=featsOf(cv,oc,900);const r=best(f);f.des.delete();
-    if(r.score>=16&&r.top===lastBest)hits++;else hits=r.score>=16?1:0;lastBest=r.top;
-    if(hits>=2||r.score>=40){hits=0;reveal(r.top);}},300);
+    const f=featsOf(cv,oc,900,5000);const r=best(f);f.des.delete();
+    if(r.score>=12&&r.top===lastBest)hits++;else hits=r.score>=12?1:0;lastBest=r.top;
+    if(hits>=2||r.score>=30){hits=0;reveal(r.top);return;}
+    timer=setTimeout(step,120);};
+  timer=setTimeout(step,200);
 };
 async function readPhoto(canvas){
   if(!cv||!feats.size){status('notyet');return;}
   const sh=$('shot');sh.width=canvas.width;sh.height=canvas.height;sh.getContext('2d').drawImage(canvas,0,0);showLens('shot');busy(true);
   status('reading');await new Promise(r=>setTimeout(r,60));
-  let f=featsOf(cv,canvas,900);let r=best(f);f.des.delete();
-  if(r.score<20){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
-    f=featsOf(cv,z,900);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
+  let f=featsOf(cv,canvas,900,5000);let r=best(f);f.des.delete();
+  if(r.score<14){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
+    f=featsOf(cv,z,900,5000);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
   await new Promise(r=>setTimeout(r,900));busy(false);
-  if(r.top&&r.score>=20){status('found',titleOf(r.top));reveal(r.top);}else status('miss');
+  if(r.top&&r.score>=14){status('found',titleOf(r.top));reveal(r.top);}else status('miss');
 }
 $('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);await readPhoto(toCanvas(im,1200));}catch(err){status('badphoto');}};
@@ -440,7 +456,7 @@ async function loadSet(){
 }
 async function loadImg(u){try{return await imgFromURL(u);}catch(e){if(rawBase&&!u.startsWith('http'))return imgFromURL(rawBase+u);throw e;}}
 async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;const list=[];
-  for(const o of [bd,...(bd.refs||[])]){if(!o||!o.file)continue;try{list.push(featsOf(cv,toCanvas(await loadImg(imgURL(o)),800),640));}catch(e){}}
+  for(const o of [bd,...(bd.refs||[])]){if(!o||!o.file)continue;try{const c=toCanvas(await loadImg(imgURL(o)),800);list.push({key:bd,small:featsOf(cv,c,640,300),full:featsOf(cv,c,640,1000)});}catch(e){}}
   if(list.length)feats.set(bd.id,list);}}
 let ready=0;const maybeReady=async()=>{if(++ready<2)return;await prep();$('camBtn').disabled=false;status('ready');};
 
