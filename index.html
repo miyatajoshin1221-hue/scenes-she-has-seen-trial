@@ -394,7 +394,7 @@ document.addEventListener('keydown',e=>{if($('lb').classList.contains('on')){if(
 
 function showLens(w){$('vid').style.display=w==='vid'?'block':'none';$('shot').style.display=w==='shot'?'block':'none';$('idle').style.display=w?'none':'grid';}
 const busy=on=>$('lens').classList.toggle('busy',on);
-function best(frame){let top=null,score=0;for(const bd of boards){const f=feats.get(bd.id);if(!f)continue;const s=matchScore(cv,frame,f);if(s>score){score=s;top=bd;}}return{top,score};}
+function best(frame){let top=null,score=0;for(const bd of boards){const L=feats.get(bd.id);if(!L)continue;for(const f of L){const s=matchScore(cv,frame,f);if(s>score){score=s;top=bd;}}}return{top,score};}
 function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
 $('camBtn').onclick=async()=>{
   if(stream){stopCam();showLens(null);status('ready');return;}
@@ -408,17 +408,21 @@ $('camBtn').onclick=async()=>{
     $('photoLbl').focus();return;}
   const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});showLens('vid');busy(true);$('camBtn').textContent=L().stop;status('live');hits=0;
   const oc=document.createElement('canvas');
-  timer=setInterval(()=>{if(!v.videoWidth)return;const s=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));
-    oc.width=Math.round(v.videoWidth*s);oc.height=Math.round(v.videoHeight*s);oc.getContext('2d').drawImage(v,0,0,oc.width,oc.height);
+  let tick=0;
+  timer=setInterval(()=>{if(!v.videoWidth)return;const z=(tick++%2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
+    oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
     const f=featsOf(cv,oc,900);const r=best(f);f.des.delete();
-    if(r.score>=18&&r.top===lastBest)hits++;else hits=r.score>=18?1:0;lastBest=r.top;
-    if(hits>=2){hits=0;reveal(r.top);}},300);
+    if(r.score>=16&&r.top===lastBest)hits++;else hits=r.score>=16?1:0;lastBest=r.top;
+    if(hits>=2||r.score>=40){hits=0;reveal(r.top);}},300);
 };
 async function readPhoto(canvas){
   if(!cv||!feats.size){status('notyet');return;}
   const sh=$('shot');sh.width=canvas.width;sh.height=canvas.height;sh.getContext('2d').drawImage(canvas,0,0);showLens('shot');busy(true);
   status('reading');await new Promise(r=>setTimeout(r,60));
-  const f=featsOf(cv,canvas,900);const r=best(f);f.des.delete();await new Promise(r=>setTimeout(r,900));busy(false);
+  let f=featsOf(cv,canvas,900);let r=best(f);f.des.delete();
+  if(r.score<20){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
+    f=featsOf(cv,z,900);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
+  await new Promise(r=>setTimeout(r,900));busy(false);
   if(r.top&&r.score>=20){status('found',titleOf(r.top));reveal(r.top);}else status('miss');
 }
 $('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();
@@ -434,7 +438,10 @@ async function loadSet(){
   const ok=got.filter(Boolean).sort((x,y)=>String(y.j.updated||'').localeCompare(String(x.j.updated||'')));
   if(!ok.length)return null;base=ok[0].b;return ok[0].j;
 }
-async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;try{const u=imgURL(bd);const im=await imgFromURL(u).catch(()=>rawBase&&!u.startsWith('http')?imgFromURL(rawBase+u):Promise.reject());feats.set(bd.id,featsOf(cv,toCanvas(im,800),640));}catch(e){}}}
+async function loadImg(u){try{return await imgFromURL(u);}catch(e){if(rawBase&&!u.startsWith('http'))return imgFromURL(rawBase+u);throw e;}}
+async function prep(){for(const bd of boards){if(feats.has(bd.id))continue;const list=[];
+  for(const o of [bd,...(bd.refs||[])]){if(!o||!o.file)continue;try{list.push(featsOf(cv,toCanvas(await loadImg(imgURL(o)),800),640));}catch(e){}}
+  if(list.length)feats.set(bd.id,list);}}
 let ready=0;const maybeReady=async()=>{if(++ready<2)return;await prep();$('camBtn').disabled=false;status('ready');};
 
 try{lang=localStorage.getItem('ssh.lang')||((navigator.language||'ja').startsWith('ja')?'ja':'en');}catch(e){lang='ja';}

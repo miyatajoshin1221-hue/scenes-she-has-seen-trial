@@ -152,6 +152,10 @@ input[type=password],input[type=url]{width:100%;font:16px "Zen Kaku Gothic New",
       <label class="f" for="fImg">MDFのデザイン（刻印データ）か、焼き上がった板の写真</label>
       <input id="fImg" type="file" accept="image/*">
       <div class="q" id="fQ"></div>
+      <label class="f" for="fRef">認識用の写真を追加（実物の板を、角度・距離・明るさを変えて何枚か）</label>
+      <input id="fRef" type="file" accept="image/*" multiple>
+      <div class="gal" id="refBox"></div>
+      <p class="hint" style="margin-top:0">会場で実際に読ませる条件（照明・よく立つ位置）で撮った写真ほど効きます。3〜5枚が目安です。</p>
       <label class="f" for="fGal">物語の画面に出す写真（ギャラリー・何枚でも）</label>
       <input id="fGal" type="file" accept="image/*" multiple>
       <div class="gal" id="galBox"></div>
@@ -342,7 +346,7 @@ function sampleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.
 
 drawWaves($('waves'));
 const CFG='ssh.master.cfg',DRAFT='ssh.master.draft.';
-let cfg={owner:'',repo:'',token:'',site:''},cv=null,feats=new Map(),editing=null,pendingImg=null,pendingGal=[],remoteSets=[];
+let cfg={owner:'',repo:'',token:'',site:''},cv=null,feats=new Map(),editing=null,pendingImg=null,pendingGal=[],pendingRef=[],remoteSets=[];
 let cur={id:'',nameJa:'',nameEn:'',boards:[]};
 const msg=(id,t,cls)=>{const e=$(id);e.textContent=t;e.className='msg '+(cls||'');};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem(CFG)||'{}'));}catch(e){}
@@ -416,10 +420,10 @@ function render(){
     const c=document.createElement('div');c.className='card';
     const im=document.createElement('img');im.src=imgSrc(bd);im.alt='';im.crossOrigin='anonymous';
     const d=document.createElement('div');const h=document.createElement('h3');h.textContent=(bd.titleJa||bd.titleEn||'無題');
-    if(bd.img||(bd.gallery||[]).some(g=>g.img)){const s=document.createElement('span');s.className='dirty';s.textContent='未公開';h.append(s);}
+    if(bd.img||(bd.gallery||[]).some(g=>g.img)||(bd.refs||[]).some(g=>g.img)){const s=document.createElement('span');s.className='dirty';s.textContent='未公開';h.append(s);}
     const p=document.createElement('p');p.textContent=[bd.titleEn&&bd.titleJa?bd.titleEn:'',bd.storyJa||bd.storyEn||''].filter(Boolean).join(' — ');
     const f=feats.get(bd);const q=document.createElement('div');q.className='hint';q.style.margin='0 0 6px';
-    q.textContent=(f?`特徴点 ${f.n}`+(f.n<400?'・少なめ（読みにくいかも）':'・十分'):'特徴点を数えています…')+((bd.gallery||[]).length?` ・写真 ${bd.gallery.length}枚`:'');
+    q.textContent=(f?`特徴点 ${f.n}`+(f.n<400?'・少なめ（読みにくいかも）':'・十分'):'特徴点を数えています…')+((bd.refs||[]).length?` ・認識用 +${bd.refs.length}枚`:'')+((bd.gallery||[]).length?` ・写真 ${bd.gallery.length}枚`:'');
     const r=document.createElement('div');r.className='row';
     const mk=(t,fn)=>{const b=document.createElement('button');b.className='btn small ghost';b.textContent=t;b.onclick=fn;return b;};
     const del=mk('削除',()=>{if(del.dataset.armed){cur.boards.splice(i,1);saveDraft();render();}else{del.dataset.armed=1;del.textContent='本当に削除';setTimeout(()=>{if(del.isConnected){delete del.dataset.armed;del.textContent='削除';}},3000);}});
@@ -428,23 +432,28 @@ function render(){
 }
 async function prep(){if(!cv)return;for(const bd of cur.boards){if(feats.has(bd))continue;try{const im=await imgFromURL(imgSrc(bd));feats.set(bd,featsOf(cv,toCanvas(im,800),640));}catch(e){}}render();}
 const bid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function openEdit(bd){editing=bd||null;pendingImg=null;pendingGal=bd&&bd.gallery?bd.gallery.slice():[];$('fGal').value='';renderGal();$('fImg').value='';$('fQ').textContent=bd?'画像を変えない場合は空のままで':'';
+function openEdit(bd){editing=bd||null;pendingImg=null;pendingGal=bd&&bd.gallery?bd.gallery.slice():[];pendingRef=bd&&bd.refs?bd.refs.slice():[];$('fGal').value='';$('fRef').value='';renderGal();renderRef();$('fImg').value='';$('fQ').textContent=bd?'画像を変えない場合は空のままで':'';
   $('fTj').value=bd?bd.titleJa||'':'';$('fSj').value=bd?bd.storyJa||'':'';$('fTe').value=bd?bd.titleEn||'':'';$('fSe').value=bd?bd.storyEn||'':'';
   $('addSum').textContent=bd?`「${bd.titleJa||bd.titleEn||'無題'}」を編集`:'新しい板を登録する';$('addBox').open=true;$('addBox').scrollIntoView({behavior:'smooth',block:'start'});}
 $('fImg').onchange=async e=>{const file=e.target.files[0];if(!file)return;
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);const c=toCanvas(im,800);pendingImg=c.toDataURL('image/jpeg',.85);
     if(cv){const f=featsOf(cv,c,640);$('fQ').textContent=`特徴点 ${f.n}`+(f.n<400?'・少なめです。もっと細かい絵にすると読みやすくなります':'・十分です');f.des.delete();}else $('fQ').textContent='画像を読み込みました';}
   catch(err){$('fQ').textContent='画像を開けませんでした';}};
-function renderGal(){const box=$('galBox');box.textContent='';pendingGal.forEach((g,i)=>{const d=document.createElement('div');const im=document.createElement('img');im.src=gSrc(g);im.alt='';im.crossOrigin='anonymous';
-  const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','この写真を外す');x.onclick=()=>{pendingGal.splice(i,1);renderGal();};d.append(im,x);
-  if(i>0){const l=document.createElement('button');l.type='button';l.className='l';l.textContent='←';l.setAttribute('aria-label','前へ');l.onclick=()=>{pendingGal.splice(i-1,0,pendingGal.splice(i,1)[0]);renderGal();};d.append(l);}
+function listUI(get,boxId,withFeat){const box=$(boxId);box.textContent='';const L=get();L.forEach((g,i)=>{const d=document.createElement('div');const im=document.createElement('img');im.src=gSrc(g);im.alt='';im.crossOrigin='anonymous';
+  const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','この写真を外す');x.onclick=()=>{L.splice(i,1);listUI(get,boxId,withFeat);};d.append(im,x);
+  if(i>0){const l=document.createElement('button');l.type='button';l.className='l';l.textContent='←';l.setAttribute('aria-label','前へ');l.onclick=()=>{L.splice(i-1,0,L.splice(i,1)[0]);listUI(get,boxId,withFeat);};d.append(l);}
+  if(withFeat&&g.n!=null){const t=document.createElement('small');t.textContent=g.n;t.style.cssText='position:absolute;left:4px;bottom:4px;background:rgba(10,14,20,.8);border-radius:6px;padding:0 6px;font-size:12px';d.append(t);}
   box.append(d);});}
-$('fGal').onchange=async e=>{for(const file of [...e.target.files]){try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);pendingGal.push({img:toCanvas(im,1400).toDataURL('image/jpeg',.8)});}catch(err){}}e.target.value='';renderGal();};
-$('fCancel').onclick=()=>{$('addBox').open=false;editing=null;pendingGal=[];renderGal();$('addSum').textContent='新しい板を登録する';};
+const renderGal=()=>listUI(()=>pendingGal,'galBox',false),renderRef=()=>listUI(()=>pendingRef,'refBox',true);
+async function addFiles(e,L,max,q,withFeat,done){for(const file of [...e.target.files]){try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);const c=toCanvas(im,max);const o={img:c.toDataURL('image/jpeg',q)};
+  if(withFeat&&cv){const f=featsOf(cv,c,640);o.n=f.n;f.des.delete();}L.push(o);}catch(err){}}e.target.value='';done();}
+$('fGal').onchange=e=>addFiles(e,pendingGal,1400,.8,false,renderGal);
+$('fRef').onchange=e=>addFiles(e,pendingRef,800,.85,true,renderRef);
+$('fCancel').onclick=()=>{$('addBox').open=false;editing=null;pendingGal=[];pendingRef=[];renderGal();renderRef();$('addSum').textContent='新しい板を登録する';};
 $('fSave').onclick=()=>{
   const v={titleJa:$('fTj').value.trim(),storyJa:$('fSj').value.trim(),titleEn:$('fTe').value.trim(),storyEn:$('fSe').value.trim()};
   if(!v.storyJa&&!v.storyEn){$('fQ').textContent='物語を日本語か英語で入れてください';return;}
-  v.gallery=pendingGal.slice();
+  v.gallery=pendingGal.slice();v.refs=pendingRef.slice();
   if(editing){Object.assign(editing,v);if(pendingImg){editing.img=pendingImg;const f=feats.get(editing);if(f){f.des.delete();feats.delete(editing);}}}
   else{if(!pendingImg){$('fQ').textContent='画像を選んでください';return;}cur.boards.push({id:bid(),...v,img:pendingImg});}
   saveDraft();$('fCancel').click();render();prep();msg('pubMsg','未公開の変更があります。「公開してURLを発行」で反映されます');};
@@ -462,14 +471,11 @@ $('publish').onclick=async()=>{
   try{
     // collect every new image, give it a fresh name (old files are never overwritten, so caches never serve stale pictures)
     const files=[],apply=[];let k=0;const stamp=Date.now();
-    for(const b of cur.boards){
-      for(const g of (b.gallery||[]))if(g.img){const v=stamp+(k++);const file=b.id+'-g'+v.toString(36)+'.jpg';files.push({path:'sets/'+cur.id+'/'+file,b64:g.img.split(',')[1]});apply.push(()=>{g.file=file;g.v=v;g.preview=g.img;delete g.img;});}
-      if(b.img){const v=stamp+(k++);const file=b.id+'-'+v.toString(36)+'.jpg';files.push({path:'sets/'+cur.id+'/'+file,b64:b.img.split(',')[1]});apply.push(()=>{const f=feats.get(b);b.file=file;b.v=v;b.preview=b.img;delete b.img;if(f){feats.delete(b);feats.set(b,f);}});}}
-    // set.json as it will be after this publish
-    const fileOf=(o,pi)=>o.img?files[pi].path.split('/').pop():o.file;
-    let pi=0;const boardsOut=cur.boards.map(b=>{const gal=(b.gallery||[]).map(g=>{if(g.img){const f=files[pi].path.split('/').pop();const v=stamp+pi;pi++;return{file:f,v};}return{file:g.file,v:g.v};});
-      let file=b.file,v=b.v;if(b.img){file=files[pi].path.split('/').pop();v=stamp+pi;pi++;}
-      return{id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',file,v,gallery:gal};});
+    const plan=(o,tag,b)=>{if(!o.img)return;const v=stamp+(k++);const file=b.id+tag+v.toString(36)+'.jpg';o._nf=file;o._nv=v;files.push({path:'sets/'+cur.id+'/'+file,b64:o.img.split(',')[1]});
+      apply.push(()=>{o.file=file;o.v=v;o.preview=o.img;delete o.img;delete o._nf;delete o._nv;});};
+    for(const b of cur.boards){(b.gallery||[]).forEach(g=>plan(g,'-g',b));(b.refs||[]).forEach(g=>plan(g,'-r',b));plan(b,'-',b);}
+    const out=o=>({file:o._nf||o.file,v:o._nv||o.v});
+    const boardsOut=cur.boards.map(b=>({id:b.id,titleJa:b.titleJa||'',titleEn:b.titleEn||'',storyJa:b.storyJa||'',storyEn:b.storyEn||'',...out(b),gallery:(b.gallery||[]).map(out),refs:(b.refs||[]).map(out)}));
     const data={id:cur.id,nameJa:cur.nameJa||'',nameEn:cur.nameEn||'',updated:new Date().toISOString(),boards:boardsOut};
     files.push({path:'sets/'+cur.id+'/set.json',b64:b64utf8(JSON.stringify(data,null,1))});
     // one commit for everything (GitHub Pages rebuilds once)
@@ -488,7 +494,7 @@ $('publish').onclick=async()=>{
     if(!remoteSets.includes(cur.id))remoteSets.push(cur.id);
     try{localStorage.removeItem(DRAFT+cur.id);}catch(e){}fillSetSel();$('sId').disabled=true;render();
     msg('pubMsg','公開しました。お客さん用サイトですぐに読めます','ok');showIssue();
-  }catch(e){msg('pubMsg','公開できませんでした（'+e.message+'）。接続設定とトークンの権限を確かめてください','ng');}
+  }catch(e){for(const b of cur.boards)for(const o of [b,...(b.gallery||[]),...(b.refs||[])]){delete o._nf;delete o._nv;}msg('pubMsg','公開できませんでした（'+e.message+'）。接続設定とトークンの権限を確かめてください','ng');}
   btn.disabled=false;};
 
 // ---- URL + QR ----
