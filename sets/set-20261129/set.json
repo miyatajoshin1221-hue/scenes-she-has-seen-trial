@@ -1,0 +1,45 @@
+{
+ "id": "set-20261129",
+ "nameJa": "青波トライアル",
+ "nameEn": "Aonami trial",
+ "updated": "2026-11-29T02:45:08.076Z",
+ "boards": [
+  {
+   "id": "bmx18jzv1qgw",
+   "titleJa": "命が吹き込まれた日",
+   "titleEn": "A day new brirth was given to the house",
+   "storyJa": "新しい玄関が一人の女の子と四人の男の子の手で生まれた。",
+   "storyEn": "The entrance was reborn by 4 boys and 1 girl.",
+   "file": "bmx18jzv1qgw-mx18kygc.jpg",
+   "v": 1795920308076,
+   "gallery": [
+    {
+     "file": "bmx18jzv1qgw-gmx18kyg6.jpg",
+     "v": 1795920308070
+    }
+   ],
+   "refs": [
+    {
+     "file": "bmx18jzv1qgw-rmx18kyg7.jpg",
+     "v": 1795920308071
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx18kyg8.jpg",
+     "v": 1795920308072
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx18kyg9.jpg",
+     "v": 1795920308073
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx18kyga.jpg",
+     "v": 1795920308074
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx18kygb.jpg",
+     "v": 1795920308075
+    }
+   ]
+  }
+ ]
+}
