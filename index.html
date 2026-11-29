@@ -96,6 +96,10 @@ html[lang=en] .story p{font-family:"Cormorant Garamond",serif;font-size:21px;lin
 .tile.locked .ph{width:100%;aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;border:1px dashed var(--line);font:italic 30px "Cormorant Garamond",serif;color:var(--line)}
 .tile:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 .none{max-width:30em;margin:0 auto;color:var(--mute)}
+.suggbox{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:0 auto 14px;max-width:30em}
+.suggbox p{flex-basis:100%;margin:0;color:var(--glow);font-size:15px}
+.sug{appearance:none;display:flex;align-items:center;gap:10px;border:1px solid var(--glow);background:var(--bg2);color:var(--ink);border-radius:12px;padding:6px 14px 6px 6px;font:inherit;cursor:pointer;min-height:48px;box-shadow:0 0 24px var(--glowa)}
+.sug img{width:56px;height:42px;object-fit:cover;border-radius:6px;background:#fff}
 .sgal{margin:0 -22px 26px;position:relative}
 .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:0 22px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
@@ -138,6 +142,7 @@ html[lang=en] .story p{font-family:"Cormorant Garamond",serif;font-size:21px;lin
       </svg>
     </div>
     <div class="status" id="status" role="status"></div>
+    <div class="suggbox" id="sugg" hidden></div>
     <div class="acts">
       <button class="btn" id="camBtn" disabled data-t="cam"></button>
       <label class="btn ghost" id="photoLbl"><span data-t="photo"></span><input id="photoIn" type="file" accept="image/*" capture="environment" hidden></label>
@@ -268,7 +273,9 @@ function goodCount(cv,frame,target){
 function bestMatch(cv,frame,targets,topK){
   let cand=targets;
   if(targets.length>topK){cand=targets.map(t=>({t,g:goodCount(cv,frame,t.small)})).sort((a,b)=>b.g-a.g).slice(0,topK).map(x=>x.t);}
-  let key=null,score=0;for(const t of cand){const s=matchScore(cv,frame,t.full);if(s>score){score=s;key=t.key;}}return{key,score};
+  const by=new Map();for(const t of cand){const s=matchScore(cv,frame,t.full);if(!by.has(t.key)||by.get(t.key)<s)by.set(t.key,s);}
+  const list=[...by].map(([key,score])=>({key,score})).sort((a,b)=>b.score-a.score);
+  return{key:list.length?list[0].key:null,score:list.length?list[0].score:0,second:list.length>1?list[1].score:0,list};
 }
 
 
@@ -308,7 +315,7 @@ function sampleCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.
 const T={
 ja:{lead:'板に刻まれた絵を、円の中にうつしてください。彼女がそこで見た景色が、ことばになって浮かびあがります。',idle:'月を待つ',
  ring:'ここに板をうつして ・ 刻まれた絵は語る ・ 彼女が見た景色 ・ 波の向こうの記憶 ・ 月の満ちる夜に ・ ',
- cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
+ maybe:'もしかして、この板ですか？',cam:'カメラでかざす',stop:'止める',photo:'写真で読む',found:'見つけた景色',close:'とじる',untitled:'無題',
  count:(a,b)=>[a,` / ${b}`],foot:'カメラの映像は外に送られず、この端末の中だけで読みとります。',
  s:{loading:['読み解く術を準備しています…','はじめの一回は少し時間がかかります'],ready:['板を円の中にうつしてください','「カメラでかざす」を押して、板に近づいてください'],live:['板を円の中にうつしてください','近づいて、正面から'],
   nocam:['カメラを使えませんでした','「写真で読む」から板を撮影してください。'],
@@ -316,13 +323,13 @@ ja:{lead:'板に刻まれた絵を、円の中にうつしてください。彼�
   nodev:['カメラが見つかりません','カメラのある端末で開くか、「写真で読む」を使ってください。'],
   busy:['カメラがほかのアプリで使われています','ほかのカメラアプリを閉じてから、もう一度押してください。'],
   inapp:['アプリの中のブラウザではカメラを使えません','右上（または下）のメニューから「ブラウザで開く」を選び、SafariかChromeで開き直してください。今すぐなら「写真で読む」でも読めます。'],
-  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました'],
+  insecure:['この開き方ではカメラを使えません','https:// で始まるアドレスで開き直してください。'],reading:['読み解いています…'],found:['物語が見つかりました'],maybe:['はっきりとは読めませんでした','近い板があります。合っていれば押してください。'],
   miss:['物語が見つかりませんでした','板が円いっぱいに入るまで近づいて、正面から撮り直してください。'],notyet:['まだ準備中です','少し待ってからもう一度どうぞ'],badphoto:['写真を開けませんでした','別の写真で試してください。'],
   failed:['読み解く術を読み込めませんでした','通信状況を確かめて、ページを開き直してください。'],again:['ほかの板もさがしてみてください'],
   noset:['この展示は見つかりませんでした','会場のQRコードからもう一度開いてください。'],setload:['展示を読み込んでいます…']}},
 en:{lead:'Hold the picture engraved on a board inside the circle. The scene she once saw there will rise up as words.',idle:'waiting for the moon',
  ring:'hold the board here · the carved lines speak · scenes she has seen · memories beyond the waves · ',
- cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
+ maybe:'Is it this board?',cam:'Scan with camera',stop:'Stop',photo:'Read from a photo',found:'Scenes found',close:'Close',untitled:'Untitled',
  count:(a,b)=>[a,` / ${b}`],foot:'The camera image never leaves this device; it is read here only.',
  s:{loading:['Preparing to read…','The first time takes a little while'],ready:['Hold the board inside the circle','Tap “Scan with camera” and come close to a board'],live:['Hold the board inside the circle','Come close, face it straight on'],
   nocam:['The camera could not be used','Take a photo with “Read from a photo”.'],
@@ -330,7 +337,7 @@ en:{lead:'Hold the picture engraved on a board inside the circle. The scene she 
   nodev:['No camera was found','Open this page on a device with a camera, or use “Read from a photo”.'],
   busy:['The camera is used by another app','Close other camera apps and try again.'],
   inapp:['The camera does not work inside this app','Use the menu to “Open in browser” (Safari or Chrome). Or use “Read from a photo” now.'],
-  insecure:['The camera needs a secure address','Reopen the page with an address starting with https://.'],reading:['Reading…'],found:['A story was found'],
+  insecure:['The camera needs a secure address','Reopen the page with an address starting with https://.'],reading:['Reading…'],found:['A story was found'],maybe:['Could not read it clearly','A close match was found. Tap it if it is right.'],
   miss:['No story was found','Come closer until the board fills the circle, and shoot it straight on.'],notyet:['Still preparing','Please try again in a moment'],badphoto:['Could not open the photo','Please try another one.'],
   failed:['Could not load the reader','Check your connection and reopen the page.'],again:['Look for another board'],
   noset:['This exhibition was not found','Please open it again from the QR code at the venue.'],setload:['Loading the exhibition…']}}};
@@ -393,7 +400,7 @@ function renderFound(){
 }
 
 function reveal(bd){
-  stopCam();shown=bd;remember(bd.id);setSrc($('sImg'),imgURL(bd));$('sTitle').textContent=titleOf(bd);renderGallery(bd);
+  stopCam();$('sugg').hidden=true;shown=bd;remember(bd.id);setSrc($('sImg'),imgURL(bd));$('sTitle').textContent=titleOf(bd);renderGallery(bd);
   const body=$('sBody');body.textContent='';let k=0;
   for(const para of storyOf(bd).split(/\n\s*\n/)){const p=document.createElement('p');
     const parts=lang==='en'?para.replace(/\n/g,' ').split(/(\s+)/):[...para.replace(/\n/g,'')];
@@ -407,7 +414,13 @@ document.addEventListener('keydown',e=>{if($('lb').classList.contains('on')){if(
 
 function showLens(w){$('vid').style.display=w==='vid'?'block':'none';$('shot').style.display=w==='shot'?'block':'none';$('idle').style.display=w?'none':'grid';}
 const busy=on=>$('lens').classList.toggle('busy',on);
-function best(frame){const T=[];for(const bd of boards){const L=feats.get(bd.id);if(L)T.push(...L);}const r=bestMatch(cv,frame,T,3);return{top:r.key,score:r.score};}
+function best(frame){const T=[];for(const bd of boards){const L=feats.get(bd.id);if(L)T.push(...L);}const r=bestMatch(cv,frame,T,4);return{top:r.key,score:r.score,second:r.second,list:r.list};}
+// strong = open right away; weak = suggest ("is it this one?")
+const STRONG=12,WEAK=7;
+const isStrong=r=>r.top&&r.score>=STRONG&&r.score>=r.second*1.4;
+function suggest(r){const box=$('sugg');box.textContent='';const C=(r&&r.list||[]).filter(x=>x.score>=WEAK).slice(0,2);box.hidden=!C.length;if(!C.length)return;
+  const h=document.createElement('p');h.textContent=L().maybe;box.append(h);
+  for(const x of C){const b=document.createElement('button');b.type='button';b.className='sug';const im=document.createElement('img');im.alt='';setSrc(im,imgURL(x.key));const t=document.createElement('span');t.textContent=titleOf(x.key);b.append(im,t);b.onclick=()=>{box.hidden=true;reveal(x.key);};box.append(b);}}
 function stopCam(){clearTimeout(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}busy(false);$('camBtn').textContent=L().cam;}
 $('camBtn').onclick=async()=>{
   if(stream){stopCam();showLens(null);status('ready');return;}
@@ -421,13 +434,14 @@ $('camBtn').onclick=async()=>{
     $('photoLbl').focus();return;}
   const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});showLens('vid');busy(true);$('camBtn').textContent=L().stop;status('live');hits=0;
   const oc=document.createElement('canvas');
-  let tick=0;
+  let tick=0,weakSeen=null,weakT=0;
   const step=()=>{if(!stream)return;if(!v.videoWidth){timer=setTimeout(step,200);return;}
     const z=(tick++%2)?1.7:1,sw=v.videoWidth/z,sh=v.videoHeight/z,s=Math.min(1,900/Math.max(sw,sh));
     oc.width=Math.round(sw*s);oc.height=Math.round(sh*s);oc.getContext('2d').drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,oc.width,oc.height);
     const f=featsOf(cv,oc,900,5000);const r=best(f);f.des.delete();
-    if(r.score>=12&&r.top===lastBest)hits++;else hits=r.score>=12?1:0;lastBest=r.top;
-    if(hits>=2||r.score>=30){hits=0;reveal(r.top);return;}
+    if(isStrong(r)&&r.top===lastBest)hits++;else hits=isStrong(r)?1:0;lastBest=r.top;
+    if(hits>=2||(isStrong(r)&&r.score>=30)){hits=0;$('sugg').hidden=true;reveal(r.top);return;}
+    if(!isStrong(r)&&r.score>=WEAK){weakSeen=r;weakT=Date.now();suggest(r);}else if(Date.now()-weakT>2500)$('sugg').hidden=true;
     timer=setTimeout(step,120);};
   timer=setTimeout(step,200);
 };
@@ -436,10 +450,11 @@ async function readPhoto(canvas){
   const sh=$('shot');sh.width=canvas.width;sh.height=canvas.height;sh.getContext('2d').drawImage(canvas,0,0);showLens('shot');busy(true);
   status('reading');await new Promise(r=>setTimeout(r,60));
   let f=featsOf(cv,canvas,900,5000);let r=best(f);f.des.delete();
-  if(r.score<14){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
+  if(!isStrong(r)){const z=document.createElement('canvas'),w=canvas.width/1.8,h=canvas.height/1.8;z.width=Math.round(w);z.height=Math.round(h);z.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,z.width,z.height);
     f=featsOf(cv,z,900,5000);const r2=best(f);f.des.delete();if(r2.score>r.score)r=r2;}
+  $('sugg').hidden=true;
   await new Promise(r=>setTimeout(r,900));busy(false);
-  if(r.top&&r.score>=14){status('found',titleOf(r.top));reveal(r.top);}else status('miss');
+  if(isStrong(r)){status('found',titleOf(r.top));reveal(r.top);}else if(r.score>=WEAK){status('maybe');suggest(r);}else status('miss');
 }
 $('photoIn').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;stopCam();
   try{const u=URL.createObjectURL(file);const im=await imgFromURL(u);URL.revokeObjectURL(u);await readPhoto(toCanvas(im,1200));}catch(err){status('badphoto');}};

@@ -320,7 +320,9 @@ function goodCount(cv,frame,target){
 function bestMatch(cv,frame,targets,topK){
   let cand=targets;
   if(targets.length>topK){cand=targets.map(t=>({t,g:goodCount(cv,frame,t.small)})).sort((a,b)=>b.g-a.g).slice(0,topK).map(x=>x.t);}
-  let key=null,score=0;for(const t of cand){const s=matchScore(cv,frame,t.full);if(s>score){score=s;key=t.key;}}return{key,score};
+  const by=new Map();for(const t of cand){const s=matchScore(cv,frame,t.full);if(!by.has(t.key)||by.get(t.key)<s)by.set(t.key,s);}
+  const list=[...by].map(([key,score])=>({key,score})).sort((a,b)=>b.score-a.score);
+  return{key:list.length?list[0].key:null,score:list.length?list[0].score:0,second:list.length>1?list[1].score:0,list};
 }
 
 
