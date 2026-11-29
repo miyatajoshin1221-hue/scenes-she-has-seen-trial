@@ -2,7 +2,7 @@
  "id": "set-20261129",
  "nameJa": "青波トライアル",
  "nameEn": "Aonami trial",
- "updated": "2026-11-29T02:56:32.123Z",
+ "updated": "2026-11-29T02:58:00.076Z",
  "boards": [
   {
    "id": "bmx18jzv1qgw",
@@ -20,28 +20,32 @@
    ],
    "refs": [
     {
-     "file": "bmx18jzv1qgw-rmx18kyg7.jpg",
-     "v": 1795920308071
+     "file": "bmx18jzv1qgw-rmx191i4r.jpg",
+     "v": 1795921080075
     },
     {
-     "file": "bmx18jzv1qgw-rmx18kyg9.jpg",
-     "v": 1795920308073
+     "file": "bmx18jzv1qgw-rmx191i4s.jpg",
+     "v": 1795921080076
     },
     {
-     "file": "bmx18jzv1qgw-rmx18kyga.jpg",
-     "v": 1795920308074
+     "file": "bmx18jzv1qgw-rmx191i4t.jpg",
+     "v": 1795921080077
     },
     {
-     "file": "bmx18jzv1qgw-rmx18kygb.jpg",
-     "v": 1795920308075
+     "file": "bmx18jzv1qgw-rmx191i4u.jpg",
+     "v": 1795921080078
     },
     {
-     "file": "bmx18jzv1qgw-rmx18zm9n.jpg",
-     "v": 1795920992123
+     "file": "bmx18jzv1qgw-rmx191i4v.jpg",
+     "v": 1795921080079
     },
     {
-     "file": "bmx18jzv1qgw-rmx18zm9o.jpg",
-     "v": 1795920992124
+     "file": "bmx18jzv1qgw-rmx191i4w.jpg",
+     "v": 1795921080080
+    },
+    {
+     "file": "bmx18jzv1qgw-rmx191i4x.jpg",
+     "v": 1795921080081
     }
    ]
   }
